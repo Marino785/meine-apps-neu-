@@ -1,0 +1,12 @@
+date: Mon Nov 30 17:34:50 UTC 2026
+2026.11.23
+=== Clip https://www.twitch.tv/shroud/clip/ZealousAgreeablePoultryHeyGuys-IOxAVg64-JTLdcyR
+[info] 3272880457: Downloading 1 format(s): 720
+[download] Destination: c.mp4
+[download] Download completed
+-rw-r--r-- 1 runner runner 8200381 Nov 30 17:34 c.mp4
+=== VOD xqc -> https://www.twitch.tv/videos/2943687503
+[out#0/mp4 @ 0x63dd5923c680] video:11473KiB audio:478KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: 0.252688%
+frame= 1798 fps=0.0 q=-1.0 Lsize=   11982KiB time=00:00:30.01 bitrate=3270.1kbits/s speed=90.5x elapsed=0:00:00.33    
+[download] Download completed
+-rw-r--r-- 1 runner runner 12269335 Nov 30 17:34 t.mp4
