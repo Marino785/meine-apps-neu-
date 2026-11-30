@@ -17,11 +17,13 @@ jobs:
           mkdir -p results
           {
             echo "date: $(date -u)"; yt-dlp --version
-            for URL in "https://www.youtube.com/watch?v=aqz-KE-bpKQ" "https://www.youtube.com/watch?v=jNQXAC9IVRw"; do
-              echo "=== $URL"
-              timeout 300 yt-dlp -f "bv*[height<=720]+ba/b[height<=720]" --download-sections "*0-30" -o "t.%(ext)s" --no-progress "$URL" 2>&1 | tail -8
+            for CH in twitchgaming esl_csgo shroud; do
+              V=$(timeout 60 yt-dlp --flat-playlist -I 1 --print url "https://www.twitch.tv/$CH/videos?filter=archives&sort=time" 2>&1 | tail -1)
+              echo "=== twitch $CH -> $V"
+              timeout 300 yt-dlp -f "best[height<=720]/best" --download-sections "*0-30" -o "t.%(ext)s" --no-progress "$V" 2>&1 | tail -4
               ls -la t.* 2>/dev/null; rm -f t.*
             done
+            echo "=== Twitch-Clip-Liste"; timeout 60 yt-dlp --flat-playlist -I 1:2 --print url "https://www.twitch.tv/shroud/clips?filter=clips&range=7d" 2>&1 | tail -3
           } > results/yt-test.txt 2>&1
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git add results && git commit -m "yt-test Ergebnis" && git push
