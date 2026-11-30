@@ -7,8 +7,6 @@ on:
       url: { description: 'Video-Link (Twitch-VOD, Twitch-Clip, direkter Video-Link)', required: true }
       job: { description: 'Job-ID (von der App)', required: true }
       opts: { description: 'Einstellungen als JSON', required: false, default: '{}' }
-  push:
-    paths: ['worker/.test']
 permissions:
   contents: write
 jobs:
@@ -17,9 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 340
     env:
-      URL: ${{ inputs.url || 'https://www.twitch.tv/shroud/clip/ZealousAgreeablePoultryHeyGuys-IOxAVg64-JTLdcyR' }}
-      JOB: ${{ inputs.job || format('test-{0}', github.run_number) }}
-      OPTS: ${{ inputs.opts || '{"clips":2,"min":10,"max":20}' }}
+      URL: ${{ inputs.url }}
+      JOB: ${{ inputs.job }}
+      OPTS: ${{ inputs.opts }}
       WORK: ${{ github.workspace }}/work
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GH_TOKEN: ${{ github.token }}
@@ -45,10 +43,10 @@ jobs:
       - name: "6 Hochladen"
         run: |
           T=$(python3 -c "import json;print(json.load(open('work/meta.json'))['title'][:90])")
-          gh release create "job-$JOB" work/out/* --title "Clips: $T" --notes "Quelle: $URL" --target "$GITHUB_SHA"
+          gh release create "job-$JOB" work/out/* --title "Clips: $T" --notes-file work/out/result.json --target "$GITHUB_SHA"
       - name: Fehler melden
         if: failure()
         run: |
           mkdir -p work/out
           python3 -c "import json,os;json.dump({'job':os.environ['JOB'],'url':os.environ['URL'],'error':True,'clips':[]},open('work/out/result.json','w'))"
-          gh release create "job-$JOB" work/out/result.json --title "Fehler" --notes "Fehlgeschlagen: $URL" --target "$GITHUB_SHA" || true
+          gh release create "job-$JOB" work/out/result.json --title "Fehler" --notes-file work/out/result.json --target "$GITHUB_SHA" || true
