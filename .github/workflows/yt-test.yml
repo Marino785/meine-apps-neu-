@@ -8,10 +8,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: |
-          pip install -U "yt-dlp[default]" >/dev/null
-          sudo apt-get install -y ffmpeg >/dev/null 2>&1 || true
+          set +e
+          sudo curl -sL -o /usr/local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux
+          sudo chmod +x /usr/local/bin/yt-dlp
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           mkdir -p results
           {
             echo "date: $(date -u)"; yt-dlp --version
