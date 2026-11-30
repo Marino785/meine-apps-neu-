@@ -17,13 +17,15 @@ jobs:
           mkdir -p results
           {
             echo "date: $(date -u)"; yt-dlp --version
-            for CH in twitchgaming esl_csgo shroud; do
-              V=$(timeout 60 yt-dlp --flat-playlist -I 1 --print url "https://www.twitch.tv/$CH/videos?filter=archives&sort=time" 2>&1 | tail -1)
-              echo "=== twitch $CH -> $V"
-              timeout 300 yt-dlp -f "best[height<=720]/best" --download-sections "*0-30" -o "t.%(ext)s" --no-progress "$V" 2>&1 | tail -4
-              ls -la t.* 2>/dev/null; rm -f t.*
+            C=$(timeout 60 yt-dlp --flat-playlist -I 1 --print url "https://www.twitch.tv/shroud/clips?filter=clips&range=7d" 2>/dev/null | head -1)
+            echo "=== Clip $C"; timeout 200 yt-dlp -f "best[height<=720]/best" -o "c.%(ext)s" --no-progress "$C" 2>&1 | tail -3; ls -la c.* 2>/dev/null; rm -f c.*
+            for CH in xqc shroud summit1g zackrawrr kaicenat; do
+              V=$(timeout 60 yt-dlp --flat-playlist -I 1 --print webpage_url --print url "https://www.twitch.tv/$CH/videos?filter=all&sort=time" 2>/dev/null | grep -m1 "/videos/")
+              echo "=== VOD $CH -> $V"
+              [ -n "$V" ] || continue
+              timeout 300 yt-dlp -f "best[height<=720]/best" --download-sections "*0-30" -o "t.%(ext)s" --no-progress "$V" 2>&1 | tail -3
+              ls -la t.* 2>/dev/null; rm -f t.*; break
             done
-            echo "=== Twitch-Clip-Liste"; timeout 60 yt-dlp --flat-playlist -I 1:2 --print url "https://www.twitch.tv/shroud/clips?filter=clips&range=7d" 2>&1 | tail -3
           } > results/yt-test.txt 2>&1
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git add results && git commit -m "yt-test Ergebnis" && git push
