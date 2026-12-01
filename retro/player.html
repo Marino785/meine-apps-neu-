@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#06070b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Spielen – RETRO REVIVAL AI</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="platform/platform.css">
+<style>
+html,body{margin:0;height:100%;background:#06070b;color:#e9ecf2;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#bar{position:absolute;left:0;right:0;top:0;height:calc(48px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) calc(10px + env(safe-area-inset-right,0px)) 0 calc(10px + env(safe-area-inset-left,0px));display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,rgba(6,7,11,.96),rgba(10,13,22,.9));border-bottom:1px solid #1f2533;z-index:20;box-sizing:border-box}
+#bar b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw}
+#bar .sp{flex:1}
+.pb{min-height:38px;min-width:38px;padding:0 12px;border-radius:10px;border:1px solid #2a3142;background:#121622;color:#e9ecf2;font:600 13px system-ui;cursor:pointer}
+.pb.on{border-color:#2de2e6;color:#2de2e6}.pb.ok{border-color:#3ddc84;color:#3ddc84}.pb.bad{border-color:#ff4d5e;color:#ff4d5e}
+.st{font:600 12px ui-monospace,monospace;color:#8b93a7;white-space:nowrap}
+#stage{position:absolute;left:0;right:0;bottom:0;top:calc(48px + env(safe-area-inset-top,0px));display:flex;align-items:center;justify-content:center;background:#000}
+#game{position:relative;width:100%;height:100%}
+#overlay{position:absolute;inset:0;z-index:10;pointer-events:none}
+#overlay .tc-btn{pointer-events:auto}
+#msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:15;background:#06070b;text-align:center;padding:24px}
+#msg .bar2{width:min(420px,80vw);height:8px;border-radius:4px;background:#1a1f2c;overflow:hidden}#msg .bar2 i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2de2e6,#9d4edd)}
+#kbd{position:absolute;opacity:0;left:-1000px;top:0;width:10px;height:10px}
+#test{position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:25;background:rgba(14,17,26,.96);border:1px solid #2a3142;border-radius:14px;padding:12px 14px;max-width:340px;display:none;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#test p{margin:0 0 8px;color:#b9c0d0}
+@media (max-width:700px){#bar b{max-width:22vw}.st{display:none}}
+</style>
+</head>
+<body>
+<div id="bar">
+  <button class="pb" id="back" title="Zurück zur Bibliothek">←</button>
+  <b id="title">Lade …</b><span class="st" id="rt"></span>
+  <span class="sp"></span>
+  <span class="st" id="fps" title="Bilder pro Sekunde der Emulation (gemessen)">– FPS</span>
+  <button class="pb" id="pause" style="display:none">⏸</button>
+  <button class="pb" id="kb" style="display:none" title="Bildschirmtastatur">⌨︎</button>
+  <button class="pb on" id="tc" style="display:none" title="Touch-Steuerung ein/aus">🎮</button>
+  <button class="pb" id="save" style="display:none" title="Spielstand im Tresor speichern">💾</button>
+  <button class="pb" id="load" style="display:none" title="Letzten Spielstand laden">⟲</button>
+  <button class="pb" id="fs" title="Vollbild">⛶</button>
+</div>
+<div id="stage"><div id="game"></div><div id="overlay"></div>
+  <div id="msg"><div style="font-size:42px">🕹️</div><div id="msgT">Spiel wird vorbereitet …</div><div class="bar2"><i id="prog"></i></div><div id="msgS" class="st"></div></div>
+</div>
+<input id="kbd" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+<div id="test"><b>Funktionstest</b><p id="testT">Läuft das Spiel und reagiert es auf deine Eingaben?</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pb ok" id="tOk">✓ Läuft & Steuerung geht</button><button class="pb bad" id="tBad">✗ Probleme</button><button class="pb" id="tLater">Später</button></div></div>
+<script src="platform/vault.js"></script>
+<script src="platform/controls.js"></script>
+<script src="platform/player.js"></script>
+</body>
+</html>

@@ -5,6 +5,15 @@ RETRO REVIVAL AI und Danny ClipKraft als installierbare Web-Apps (iPad/iPhone: S
 - Laufen ohne Claude. Die KI läuft über eigene Schlüssel (Google Gemini, Groq, xAI Grok, OpenRouter), die nur im Browser des Geräts gespeichert werden.
 - Im Repo sind keine Schlüssel und keine Nutzerdaten.
 
+## RETRO REVIVAL AI – lokale Gaming-Plattform (`retro/`)
+
+- **Spiele-Tresor:** Originale werden beim Import schreibgeschützt im App-Speicher (OPFS, sonst IndexedDB) abgelegt, mit Prüfsumme und Importprotokoll.
+- **Import:** ISO, BIN/CUE, IMG, ZIP, EXE/COM/BAT, DLL, CAB, INI und Konsolen-ROMs. Programme werden nur gelesen, nie ausgeführt. Kein Umgehen von Kopierschutz.
+- **Laufzeiten (offline gebündelt):** DOS über js-dos 8.5.4 (DOSBox, WebAssembly), Konsolen über EmulatorJS 4.2.3 (NES, SNES, GB/GBC, GBA, Mega Drive, Master System, Game Gear).
+- **Windows-Spiele:** werden importiert und analysiert, laufen auf dem iPad aber nicht (Status D). Siehe `retro/docs/MACHBARKEIT.md` (inkl. MechWarrior 3).
+- Status A („vollständig lokal spielbar“) nur nach echtem Start- und Funktionstest auf dem Gerät.
+- Drittsoftware und Lizenzen: `retro/vendor/THIRD_PARTY.md`.
+
 ## ClipKraft Auto (Link rein, Clips raus)
 
 - App: `auto/` – Twitch-VOD/-Clip oder direkten Video-Link einfügen, „Clips machen“ tippen.
