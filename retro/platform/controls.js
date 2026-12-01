@@ -13,9 +13,9 @@
   for (var c = 65; c <= 90; c++) JSDOS['Key' + String.fromCharCode(c)] = c;
   for (var f = 1; f <= 12; f++) JSDOS['F' + f] = 289 + f;
   C.JSDOS = JSDOS;
-  C.KEYS = Object.keys(JSDOS);
+  C.KEYS = Object.keys(JSDOS).concat(['MouseLeft', 'MouseRight']);
   C.label = function (code) {
-    var m = { ArrowUp: '▲', ArrowDown: '▼', ArrowLeft: '◀', ArrowRight: '▶', Space: 'Leer', Enter: 'Enter', Escape: 'Esc', ControlLeft: 'Strg', AltLeft: 'Alt', ShiftLeft: 'Shift', Tab: 'Tab', Backspace: '⌫' };
+    var m = { ArrowUp: '▲', ArrowDown: '▼', ArrowLeft: '◀', ArrowRight: '▶', Space: 'Leer', Enter: 'Enter', Escape: 'Esc', ControlLeft: 'Strg', AltLeft: 'Alt', ShiftLeft: 'Shift', Tab: 'Tab', Backspace: '⌫', MouseLeft: 'Klick L', MouseRight: 'Klick R' };
     return m[code] || code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num');
   };
 
@@ -29,6 +29,11 @@
       btn('u', '▲', 'ArrowUp', 12, 62), btn('d', '▼', 'ArrowDown', 12, 88), btn('l', '◀', 'ArrowLeft', 4, 75), btn('r', '▶', 'ArrowRight', 20, 75),
       btn('ent', 'Enter', 'Enter', 90, 80, 72), btn('spc', 'Leer', 'Space', 80, 88), btn('ctl', 'Strg', 'ControlLeft', 80, 72), btn('alt', 'Alt', 'AltLeft', 90, 64, 56),
       btn('esc', 'Esc', 'Escape', 4, 8, 52), btn('y', 'Y', 'KeyY', 86, 8, 48), btn('n', 'N', 'KeyN', 93, 8, 48), btn('f1', 'F1', 'F1', 12, 8, 48)] },
+    { id: 'p_pc', name: 'Windows-PC (Maus + Tastatur)', scope: 'pc', builtin: true, gamepad: GP_DEFAULT,
+      note: 'Bildschirm = Trackpad: Finger ziehen bewegt die Maus, kurz tippen = Linksklick, mit zwei Fingern tippen = Rechtsklick.', buttons: [
+      btn('ml', 'Klick L', 'MouseLeft', 6, 86, 70), btn('mr', 'Klick R', 'MouseRight', 15, 90, 56), btn('esc', 'Esc', 'Escape', 4, 8, 52), btn('ent', 'Enter', 'Enter', 94, 86, 64),
+      btn('u', '▲', 'ArrowUp', 86, 62, 52), btn('d', '▼', 'ArrowDown', 86, 80, 52), btn('l', '◀', 'ArrowLeft', 79, 71, 52), btn('r', '▶', 'ArrowRight', 93, 71, 52),
+      btn('alt', 'Alt', 'AltLeft', 12, 8, 48), btn('ctl', 'Strg', 'ControlLeft', 19, 8, 48), btn('tab', 'Tab', 'Tab', 26, 8, 48), btn('f1', 'F1', 'F1', 33, 8, 48)] },
     { id: 'p_mw3', name: 'MechWarrior 3 – Cockpit (Entwurf)', scope: 'mw3', builtin: true, draft: true, gamepad: GP_DEFAULT,
       note: 'Entwurf. Tastenbelegung sind Platzhalter und müssen nach einem erfolgreichen Laufzeitstart am Spiel geprüft werden. Nicht funktionsfähig, solange MW3 auf dem iPad nicht startet.',
       buttons: [

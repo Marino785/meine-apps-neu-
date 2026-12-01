@@ -24,6 +24,8 @@ html,body{margin:0;height:100%;background:#06070b;color:#e9ecf2;font:14px/1.4 sy
 #overlay .tc-btn{pointer-events:auto}
 #msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:15;background:#06070b;text-align:center;padding:24px}
 #msg .bar2{width:min(420px,80vw);height:8px;border-radius:4px;background:#1a1f2c;overflow:hidden}#msg .bar2 i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2de2e6,#9d4edd)}
+#v86s{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;touch-action:none}#v86s canvas{max-width:100%;max-height:100%;width:auto!important;height:auto!important;image-rendering:pixelated;object-fit:contain}#v86s .txt{white-space:pre;font:14px/14px ui-monospace,monospace;color:#ccc}
+#cdm{position:absolute;right:10px;top:calc(52px + env(safe-area-inset-top,0px));z-index:30;background:#0e111a;border:1px solid #2a3142;border-radius:12px;padding:8px;display:none;max-width:420px;max-height:60vh;overflow:auto}#cdm button{display:block;width:100%;text-align:left;margin:3px 0}
 #kbd{position:absolute;opacity:0;left:-1000px;top:0;width:10px;height:10px}
 #test{position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:25;background:rgba(14,17,26,.96);border:1px solid #2a3142;border-radius:14px;padding:12px 14px;max-width:340px;display:none;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 #test p{margin:0 0 8px;color:#b9c0d0}
@@ -41,16 +43,19 @@ html,body{margin:0;height:100%;background:#06070b;color:#e9ecf2;font:14px/1.4 sy
   <button class="pb on" id="tc" style="display:none" title="Touch-Steuerung ein/aus">🎮</button>
   <button class="pb" id="save" style="display:none" title="Spielstand im Tresor speichern">💾</button>
   <button class="pb" id="load" style="display:none" title="Letzten Spielstand laden">⟲</button>
+  <button class="pb" id="cd" style="display:none" title="CD wechseln">💿</button>
   <button class="pb" id="fs" title="Vollbild">⛶</button>
 </div>
 <div id="stage"><div id="game"></div><div id="overlay"></div>
   <div id="msg"><div style="font-size:42px">🕹️</div><div id="msgT">Spiel wird vorbereitet …</div><div class="bar2"><i id="prog"></i></div><div id="msgS" class="st"></div></div>
 </div>
+<div id="cdm"></div>
 <input id="kbd" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
 <div id="test"><b>Funktionstest</b><p id="testT">Läuft das Spiel und reagiert es auf deine Eingaben?</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pb ok" id="tOk">✓ Läuft & Steuerung geht</button><button class="pb bad" id="tBad">✗ Probleme</button><button class="pb" id="tLater">Später</button></div></div>
 <script src="platform/vault.js"></script>
 <script src="platform/controls.js"></script>
+<script src="platform/vm.js"></script>
 <script src="platform/player.js"></script>
 </body>
 </html>

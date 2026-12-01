@@ -62,7 +62,13 @@ Alle bestehenden Funktionen bleiben erhalten (Bereich „Spieleentwicklung“ in
 | Installation | Installer wird **nicht** ausgeführt; Installationsgröße daher nicht ermittelbar | – |
 | Laufzeit auf dem iPad | keine Windows-/Direct3D-Laufzeit in Safari verfügbar | dokumentiert |
 
-**Ergebnis: D – technisch nicht unterstützt.** Der MW3-Kompatibilitätstest der App erzeugt nach dem Import den Bericht mit allen Prüfpunkten. Das Cockpit-Layout (Bewegung, Drehung, Ziel, Waffen, Menü, Karte, Status) ist im Touch Controller Studio als **Entwurf** angelegt und gilt nicht als funktionsfähig.
+**Neue Erkenntnis (2. Dez. 2026):** Laut einem Spielerbericht hat MechWarrior 3 einen **Software-Renderer**, der ohne 3D-Karte läuft. Damit reicht im Prinzip ein reiner x86-PC ohne Grafikbeschleunigung.
+
+**Umgesetzt:** experimenteller **Windows-9x-PC** in der App (v86, x86 in WebAssembly): Festplatte im Tresor (OPFS, blockweise gelesen), Sichern geänderter Blöcke, Schnellstart-Zustand, CD-Wechsel aus der Bibliothek, Bildschirm als Maus-Trackpad, Tasten-Overlay, Gamepad, MIPS-Anzeige. Automatisch getestet mit einem selbst geschriebenen Boot-Programm (Booten, Tastatur, Festplatte über Neustart hinweg, Schnellstart).
+
+**Ergebnis ohne zugeordneten PC: D. Mit PC: E – noch nicht getestet.** Ob MW3 auf dem A12Z flüssig genug läuft, ist offen: Windows 98 + Software-Rendering auf einem emulierten Pentium ist rechenintensiv. Erst der Test auf dem iPad (MIPS-Anzeige, Funktionstest) entscheidet.
+
+**Ehemaliges Ergebnis: D – technisch nicht unterstützt.** Der MW3-Kompatibilitätstest der App erzeugt nach dem Import den Bericht mit allen Prüfpunkten. Das Cockpit-Layout (Bewegung, Drehung, Ziel, Waffen, Menü, Karte, Status) ist im Touch Controller Studio als **Entwurf** angelegt und gilt nicht als funktionsfähig.
 
 Weg zu „C“ oder besser (Forschung, nicht umgesetzt): Windows-98-Image des Nutzers in DOSBox-X (js-dos) mit Voodoo-Emulation testen und die tatsächliche Bildrate auf dem A12Z messen. Erst ein echter Start mit spielbarer Bildrate rechtfertigt einen anderen Status.
 
@@ -87,7 +93,7 @@ Bei unklarer Version fragt die App nach dem genauen Titel.
 |---|---|---|
 | 3 Lokale Plattform | Tresor (OPFS/IndexedDB), Import, Bibliothek, Storage Manager, Backup | umgesetzt, automatisch getestet |
 | 4 Retro-Emulation | EmulatorJS (5 Cores), js-dos (DOSBox) offline gebündelt | umgesetzt, automatisch getestet |
-| 5 Windows | Laufzeiten recherchiert, Module dokumentiert | **nicht umsetzbar** in spielbarer Form; Forschung offen |
+| 5 Windows | Experimenteller Windows-9x-PC (v86) integriert | Boot/Eingabe/Sichern automatisch getestet; Windows 98 + MW3 auf dem iPad **ungetestet** |
 | 6 MechWarrior 3 | Kompatibilitätstest + Bericht | umgesetzt (Ergebnis D) |
 | 7 Touch Gaming | Controller Studio, Overlay → DOS-Tasten, Gamepad API | umgesetzt; Overlay automatisch getestet |
 | 8 Qualität | Playwright-Tests: Import, Starttests, Eingabe, Spielstände, Offline, Hoch-/Querformat | umgesetzt (Chromium) |
@@ -108,7 +114,8 @@ Bei unklarer Version fragt die App nach dem genauen Titel.
 | Funktionstest-Bestätigung → Status A | bestanden |
 | Alle Ansichten ohne Fehler (Quer- und Hochformat) | bestanden |
 | Offline: App-Start, Bibliothek, NES- und DOS-Start aus Cache | bestanden |
-| Bluetooth-Controller, 7Z/RAR, Win9x | nicht getestet / nicht unterstützt |
+| x86-PC (v86): Boot von Festplatte, Tastatur-Scancodes, Sichern + Kaltstart liest geänderte Daten, Schnellstart-Zustand, CD des Spiels eingelegt | bestanden |
+| Bluetooth-Controller, 7Z/RAR, Windows-98-Installation, MechWarrior 3 | nicht getestet (keine Windows-CD/kein Spiel in der Testumgebung) |
 
 ## Quellen
 
@@ -118,4 +125,6 @@ Bei unklarer Version fragt die App nach dem genauen Titel.
 - EmulatorJS – https://github.com/EmulatorJS/EmulatorJS (GPL-3.0), RomM-Doku zu iOS 18.2–18.3
 - v86 – https://github.com/copy/v86 (BSD-2), Diskussion #1611 (experimenteller OpenGL-Pfad)
 - Boxedwine – https://github.com/danoon2/Boxedwine
+- MW3 Software-Renderer: PCGamingWiki-Community, Thread „mechwarrior 4 software renderer“
+- UTM SE (App Store, ohne JIT) und JIT unter iPadOS 26: MacRumors, libretro-Forum
 - MechWarrior 3: Wikipedia, gamepressure.com (Systemanforderungen), GamesFirst-Test 1999, Giant Bomb

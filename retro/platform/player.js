@@ -178,8 +178,99 @@
     for (var i = 4; i < old.length; i++) await RRP.idb.del('saves', old[i].id); // max. 5 Stände
     return s;
   }
-  async function savePerf() { if (G && T.fpsN) { G.perf = { fps: Math.round(T.fpsSum / T.fpsN), samples: T.fpsN, at: Date.now() }; try { await RRP.saveGame(G); } catch (e) { } } }
-  async function saveDosOnExit() { await savePerf(); try { if (ci) await persistDos(); } catch (e) { } if (stopPad) stopPad(); }
+
+  /* ---------------- Windows-9x-PC: v86 (x86-Emulator in WebAssembly), experimentell ---------------- */
+  var emu = null, VMG = null, diskBuf = null, hdd = null, busy = false;
+  async function startPC() {
+    VMG = G.kind === 'vm' ? G : RRP.game(G.vmId);
+    if (!VMG) return fail('Kein PC zugeordnet', 'Im Spiel unter „Kompatibilität“ einen Windows-PC wählen.');
+    $('rt').textContent = 'v86 · x86-PC (experimentell)';
+    var cfg = VMG.vm, state = null, cd = null;
+    try { hdd = await RRP.VM.disk(VMG.id); } catch (e) { return fail('Festplatte fehlt', e.message); }
+    try {
+      if (G.kind !== 'vm') { var fs = (await RRP.files(G.id)).filter(function (f) { return f.role === 'original' && /\.(iso|img)$/i.test(f.name); }).sort(function (a, b) { return b.size - a.size; }); if (fs[0]) cd = await RRP.readFile(fs[0]); T.cd = fs[0] && fs[0].name; }
+      else if (!cfg.installed && cfg.installCd) cd = await RRP.VM.cdFile(cfg.installCd);
+      else if (cfg.cd) cd = await RRP.VM.cdFile(cfg.cd);
+    } catch (e) { return fail('CD konnte nicht eingelegt werden', e.message); }
+    var st = q.get('kalt') ? null : await RRP.VM.loadState(VMG.id);
+    msg('Starte PC …', (st ? 'Schnellstart aus gespeichertem Zustand' : cfg.installed ? 'Kaltstart von Festplatte' : 'Start von der Installations-CD') + (cd ? ' · CD: ' + cd.name : ''), 0.7);
+    try { if (!window.V86) await loadScript('vendor/v86/libv86.js'); } catch (e) { return fail('PC-Laufzeit nicht geladen', 'Offline? Im Offline Center laden.'); }
+    if (st) { try { state = { buffer: await st.arrayBuffer() }; } catch (e) { state = null; } }
+    var box = document.createElement('div'); box.id = 'v86s'; box.innerHTML = '<div class="txt"></div><canvas></canvas>'; $('game').appendChild(box);
+    var opts = { wasm_path: 'vendor/v86/v86.wasm', memory_size: cfg.memMB * 1024 * 1024, vga_memory_size: cfg.vgaMB * 1024 * 1024, screen_container: box,
+      bios: { url: 'vendor/v86/seabios.bin' }, vga_bios: { url: 'vendor/v86/vgabios.bin' }, hda: { buffer: hdd, async: true },
+      boot_order: !cfg.installed && cd ? 0x213 : 0x132, autostart: true, disable_mouse: true, acpi: false };
+    if (cd) opts.cdrom = { buffer: cd, async: true };
+    if (state) opts.initial_state = state;
+    startedAt = Date.now();
+    try { emu = new V86(opts); T.emu = emu; } catch (e) { return fail('PC-Start fehlgeschlagen', e.message); }
+    emu.add_listener('emulator-ready', function () { ev('pc-ready'); hideMsg(); diskBuf = RRP.VM.findDiskBuffer(emu, hdd); T.diskBuf = !!diskBuf; });
+    emu.add_listener('emulator-started', function () { ev('pc-started'); });
+    // Start erkannt, sobald Bild/Text erscheint
+    var cv = box.querySelector('canvas'), tx = box.querySelector('.txt');
+    var chk = setInterval(function () {
+      if (startOk) return clearInterval(chk);
+      if (tx.textContent.replace(/\s/g, '').length > 10) startDetected('text');
+      else if (cv.width > 0 && cv.style.display !== 'none') { try { var c2 = document.createElement('canvas'); c2.width = 32; c2.height = 24; var x = c2.getContext('2d'); x.drawImage(cv, 0, 0, 32, 24); var d = x.getImageData(0, 0, 32, 24).data, a = d[0], same = true; for (var i = 0; i < d.length; i += 4) if (Math.abs(d[i] - a) > 8) { same = false; break; } if (!same) startDetected('bild'); } catch (e) { } }
+    }, 1000);
+    // Leistung: Millionen Instruktionen pro Sekunde (vom Emulator gezählt)
+    var lastI = 0, lastT = performance.now();
+    setInterval(function () { if (!emu) return; try { var n = emu.get_instruction_counter(), t = performance.now(); if (lastI) { T.mips = Math.round((n - lastI) / (t - lastT) / 1000); $('fps').textContent = (paused ? 'Pause' : T.mips + ' MIPS'); if (T.mips > 0 && !paused) { T.mSum = (T.mSum || 0) + T.mips; T.mN = (T.mN || 0) + 1; } } lastI = n; lastT = t; } catch (e) { } }, 1000);
+    // Tastatur & Maus
+    var prof = (G.controlProfile && RRP.Controls.get(G.controlProfile)) || (G.profile === 'mw3' ? RRP.Controls.get('p_mw3') : RRP.Controls.get('p_pc')) || RRP.Controls.forGame(G);
+    var send = function (code, down) {
+      if (!emu) return;
+      if (code === 'MouseLeft' || code === 'MouseRight') { mb[code === 'MouseLeft' ? 0 : 2] = down; emu.bus.send('mouse-click', mb.slice()); ev('mouse:' + code + ':' + (down ? 1 : 0)); return; }
+      var sc = RRP.VM.scancodes(code, down); if (sc) { emu.keyboard_send_scancodes(sc); ev('sc:' + code + ':' + (down ? 1 : 0)); }
+    };
+    var mb = [false, false, false]; T.send = send;
+    RRP.Controls.render($('overlay'), prof, { onKey: send });
+    stopPad = RRP.Controls.gamepadLoop(prof, send);
+    // Bildschirm als Trackpad: Finger ziehen = Maus bewegen, kurz tippen = Linksklick, zwei Finger = Rechtsklick
+    var pts = {}, moved = false, tStart = 0, sens = 1.6;
+    box.addEventListener('pointerdown', function (e) { e.preventDefault(); pts[e.pointerId] = [e.clientX, e.clientY]; moved = false; tStart = Date.now(); box.setPointerCapture(e.pointerId); });
+    box.addEventListener('pointermove', function (e) { var p = pts[e.pointerId]; if (!p || !emu) return; var dx = e.clientX - p[0], dy = e.clientY - p[1]; if (Math.abs(dx) + Math.abs(dy) < 1) return; pts[e.pointerId] = [e.clientX, e.clientY]; if (Object.keys(pts).length === 1) { moved = moved || Math.abs(dx) + Math.abs(dy) > 3; emu.bus.send('mouse-delta', [dx * sens, -dy * sens]); } });
+    var up = function (e) { var n = Object.keys(pts).length; delete pts[e.pointerId]; if (!emu) return; if (!moved && Date.now() - tStart < 280) { var b = n >= 2 ? 'MouseRight' : 'MouseLeft'; send(b, true); setTimeout(function () { send(b, false); }, 70); } };
+    box.addEventListener('pointerup', up); box.addEventListener('pointercancel', function (e) { delete pts[e.pointerId]; });
+    // Bedienleiste
+    ['tc', 'kb', 'pause', 'save', 'cd'].forEach(function (id) { $(id).style.display = ''; });
+    $('save').title = 'PC sichern (Festplatte + Schnellstart-Zustand)';
+    $('tc').onclick = function () { overlayOn = !overlayOn; $('overlay').style.display = overlayOn ? '' : 'none'; $('tc').classList.toggle('on', overlayOn); };
+    $('pause').onclick = function () { if (!emu) return; paused = !paused; paused ? emu.stop() : emu.run(); $('pause').textContent = paused ? '▶' : '⏸'; };
+    $('save').onclick = async function () { var r = await savePC(); if (r) toast('Gesichert: ' + RRP.fmtSize(r.bytes) + ' Festplatte, Zustand ' + RRP.fmtSize(r.state)); };
+    $('cd').onclick = async function () {
+      var m = $('cdm'); if (m.style.display === 'block') { m.style.display = 'none'; return; }
+      var ch = await RRP.VM.cdChoices();
+      m.innerHTML = '<b>CD einlegen</b>' + ch.map(function (c, i) { return '<button class="pb" data-i="' + i + '">' + c.label.replace(/</g, '&lt;') + '</button>'; }).join('') + '<button class="pb" data-i="-1">⏏ Auswerfen</button>';
+      m.style.display = 'block';
+      m.onclick = async function (e) {
+        var b = e.target.closest('[data-i]'); if (!b) return; m.style.display = 'none'; var i = +b.dataset.i;
+        try { if (i < 0) { emu.eject_cdrom(); toast('CD ausgeworfen'); } else { var f = await RRP.VM.cdFile(ch[i]); await emu.set_cdrom({ buffer: f, async: true }); toast('Eingelegt: ' + f.name); if (G.kind === 'vm') { VMG.vm.cd = ch[i]; await RRP.saveGame(VMG); } } } catch (err) { toast('CD-Fehler: ' + err.message); }
+      };
+    };
+    var kbd = $('kbd'); $('kb').onclick = function () { kbd.focus(); };
+    kbd.addEventListener('keydown', function (e) { if (e.code && RRP.VM.scancodes(e.code, true)) { send(e.code, true); setTimeout(function () { send(e.code, false); }, 60); e.preventDefault(); } });
+    kbd.addEventListener('input', function () { var v = kbd.value; kbd.value = ''; for (var i = 0; i < v.length; i++) { var ch = v[i].toUpperCase(), code = /[A-Z]/.test(ch) ? 'Key' + ch : /[0-9]/.test(ch) ? 'Digit' + ch : ch === ' ' ? 'Space' : ch === '.' ? 'Period' : ch === '-' ? 'Minus' : ''; if (code) { send(code, true); (function (c) { setTimeout(function () { send(c, false); }, 60); })(code); } } });
+    // Automatisch sichern, wenn viele geänderte Blöcke im Speicher liegen (z. B. während der Windows-Installation)
+    setInterval(function () { if (diskBuf && !busy && diskBuf.block_cache_is_write.size > 400000) savePC().then(function (r) { if (r) toast('Automatisch gesichert (' + RRP.fmtSize(r.bytes) + ')'); }); }, 15000);
+  }
+  async function savePC() {
+    if (!emu || busy) return null; busy = true; var wasPaused = paused;
+    try {
+      if (!diskBuf) diskBuf = RRP.VM.findDiskBuffer(emu, hdd);
+      if (!wasPaused) emu.stop();
+      await new Promise(function (r) { setTimeout(r, 50); });
+      var f = await RRP.VM.flush(VMG.id, diskBuf); hdd = diskBuf.file;
+      var st = await emu.save_state(); await RRP.VM.saveState(VMG.id, st);
+      if (!VMG.vm.installed && f.bytes > 50 * 1024 * 1024) { VMG.vm.installed = true; VMG.install = 'Windows (vermutlich) installiert – Start von Festplatte'; }
+      VMG.vm.savedAt = Date.now(); await RRP.saveGame(VMG);
+      T.saved = { bytes: f.bytes, blocks: f.blocks, state: st.byteLength };
+      return T.saved;
+    } catch (e) { toast('Sichern fehlgeschlagen: ' + e.message); ev('savefail:' + e.message); return null; }
+    finally { if (!wasPaused && emu) emu.run(); busy = false; }
+  }
+  async function savePerf() { if (G && (T.fpsN || T.mN)) { G.perf = T.mN ? { mips: Math.round(T.mSum / T.mN), samples: T.mN, at: Date.now() } : { fps: Math.round(T.fpsSum / T.fpsN), samples: T.fpsN, at: Date.now() }; try { await RRP.saveGame(G); } catch (e) { } } }
+  async function saveDosOnExit() { await savePerf(); try { if (ci) await persistDos(); if (emu) { msg('Sichere PC …', 'Festplatte und Zustand werden gespeichert', 0.9); await savePC(); } } catch (e) { } if (stopPad) stopPad(); }
   window.addEventListener('pagehide', function () { savePerf(); if (ci) persistDos(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && ci) persistDos(); });
 
@@ -195,6 +286,7 @@
     G.lastPlayed = Date.now(); G.playCount = (G.playCount || 0) + 1; await RRP.saveGame(G);
     startedAt = Date.now();
     if (G.runtime.indexOf('emulatorjs') === 0) startConsole().catch(function (e) { fail('Start fehlgeschlagen', e.message); });
+    else if (G.runtime.indexOf('v86') === 0) startPC().catch(function (e) { fail('Start fehlgeschlagen', e.message); });
     else if (G.runtime.indexOf('jsdos') === 0) startDos().catch(function (e) { fail('Start fehlgeschlagen', e.message); });
     else fail('Unbekannte Laufzeit', G.runtime);
   })();

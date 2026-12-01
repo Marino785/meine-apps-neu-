@@ -4,7 +4,7 @@
   'use strict';
   var App = global.App, RRP = global.RRP, esc = App.esc;
   var S = RRP.state, ST = RRP.STATUS;
-  var VERSION = '2026-12-02-2';
+  var VERSION = '2026-12-02-3';
   RRP.APP_VERSION = VERSION;
 
   /* ---------- Funktionsstatus (ehrlich, nach Tests gepflegt) ---------- */
@@ -22,7 +22,8 @@
     ['Konsolen-Save-States im Tresor', 1, 1, 1, 0, 0, 0],
     ['Touch-Overlay → Tasteneingabe ins DOS-Spiel', 1, 1, 1, 0, 1, 0],
     ['Bluetooth-Controller (Gamepad API) für DOS', 1, 1, 0, 0, 0, 0],
-    ['Windows 3.x / 95 / 98 Laufzeit', 0, 0, 0, 0, 0, 1],
+    ['Windows-95/98-PC (v86, experimentell): Booten, Tastatur, Festplatte sichern, Schnellstart, CD einlegen', 1, 1, 1, 0, 0, 0],
+    ['Windows 98 installieren / MechWarrior 3 spielen', 0, 0, 0, 0, 0, 0],
     ['Windows XP / Direct3D-Übersetzung', 0, 0, 0, 0, 0, 1],
     ['Storage Manager (Quote, Persistenz, Integrität, Bereinigung)', 1, 1, 1, 0, 1, 0],
     ['Backup & Wiederherstellung (Metadaten, Spielstände, Profile)', 1, 1, 1, 0, 1, 0],
@@ -62,10 +63,10 @@
   /* ---------- Helfer ---------- */
   function badge(s) { var x = ST[s] || ST.E; return '<span class="st-badge st-' + x[0] + '" title="' + esc(x[1]) + '">' + x[0] + ' · ' + esc(x[1]) + '</span>'; }
   RRP.badge = badge;
-  function lv(l) { return '<span class="lv ' + esc(l || '') + '">' + esc(l || '–') + '</span>'; }
+  function lv(l) { return '<span class="lv ' + esc(String(l || '').replace(/\s+/g, '-')) + '">' + esc(l || '–') + '</span>'; }
   function hdr(t, p, right) { return '<div class="hdr"><div><h1>' + t + '</h1><p>' + p + '</p></div><span class="sp"></span>' + (right || '') + '</div>'; }
   function notReady() { return S.ready ? (S.error ? '<div class="card" style="border-color:rgba(255,77,94,.5)"><b>Lokaler Speicher nicht verfügbar:</b> ' + esc(S.error) + '</div>' : '') : '<div class="empty"><span class="spin"></span> Öffne lokalen Spiele-Tresor …</div>'; }
-  function kindIcon(g) { return g.cover ? '' : ({ retro: '👾', dos: '💾', pc: '🖥', modern: '🎮', ipad: '📱' }[g.kind] || '❔'); }
+  function kindIcon(g) { return g.cover ? '' : ({ retro: '👾', dos: '💾', pc: '🖥', vm: '💻', modern: '🎮', ipad: '📱' }[g.kind] || '❔'); }
   function gameCard(g) {
     return '<div class="gcard" tabindex="0" data-act="openGame" data-id="' + g.id + '">' +
       (g.runtime ? '<button class="play" data-act="playGame" data-id="' + g.id + '">▶ Spielen</button>' : '') +
@@ -154,6 +155,7 @@
     var t = App.$('#gtab', box), h = '';
     if (tab === 'info') {
       h += questionsHTML(g, R);
+      if (g.kind === 'pc') h += '<div class="card mb" style="border-color:rgba(157,78,221,.45)"><b>💻 Im Windows-PC starten (experimentell)</b><div class="row mt" style="gap:8px;flex-wrap:wrap"><select id="vmSel" style="flex:1;min-width:220px"><option value="">– kein PC (Status D) –</option>' + RRP.VM.list().map(function (v) { return '<option value="' + v.id + '"' + (g.vmId === v.id ? ' selected' : '') + '>' + esc(v.title) + '</option>'; }).join('') + '</select><button class="btn sm pri" data-act="assignVm" data-id="' + g.id + '">Zuordnen</button></div><p class="xs mut">' + (RRP.VM.list().length ? 'Die CD dieses Spiels wird beim Start ins virtuelle Laufwerk gelegt.' : 'Zuerst unter PC Gaming einen PC anlegen und Windows installieren.') + '</p></div>';
       h += '<div class="grid g2">' + [['title', 'Titel'], ['year', 'Erscheinungsjahr'], ['developer', 'Entwickler'], ['publisher', 'Publisher'], ['genre', 'Genre']].map(function (f) {
         return '<label class="f">' + f[1] + '<input data-f="' + f[0] + '" value="' + esc(g[f[0]] || '') + '"></label>';
       }).join('') + '<label class="f">Plattform manuell zuordnen<select data-f="manual"><option value="">Automatisch (' + esc(g.platform) + ')</option>' +
@@ -166,7 +168,7 @@
         (global.AI && AI.available() ? '<button class="btn" data-act="aiMeta" data-id="' + g.id + '">✦ Metadaten per KI vorschlagen (online)</button>' : '<span class="mut xs">Metadaten-Vorschläge per KI: optional, online, eigener Schlüssel nötig.</span>') + '</div>' +
         '<div class="kv mt"><div>Importiert</div><div>' + App.dt(g.imported) + '</div><div>Zuletzt gespielt</div><div>' + (g.lastPlayed ? App.dt(g.lastPlayed) + ' (' + g.playCount + '×)' : '–') + '</div><div>Format</div><div>' + esc(g.format) + '</div><div>Installationsstatus</div><div>' + esc(g.install) + '</div><div>Laufzeit</div><div>' + esc(g.runtime || '–') + '</div>' +
         '<div>Letzter Test</div><div>' + (g.test ? (g.test.startOk ? '✓ Start (' + esc(g.test.startHow || '') + ')' : '✗ Start: ' + esc(g.test.error || '')) + (g.test.functionOk === true ? ' · ✓ Funktionstest bestanden' : g.test.functionOk === false ? ' · ✗ Probleme: ' + esc(g.test.problem || '') : ' · Funktionstest offen') + ' · ' + App.dt(g.test.at) : 'noch kein Test') + '</div>' +
-        '<div>Metadaten-Quelle</div><div>' + esc(g.metaSource || 'manuell / aus Dateien') + '</div></div>';
+        '<div>Metadaten-Quelle</div><div>' + esc(g.metaSource || 'manuell / aus Dateien') + '</div>' + (g.vm ? '<div>PC</div><div>' + esc(g.vm.os) + ' · RAM ' + g.vm.memMB + ' MB · Festplatte ' + RRP.fmtSize(g.vm.diskBytes) + ' · ' + (g.vm.savedAt ? 'zuletzt gesichert ' + App.dt(g.vm.savedAt) : 'noch nie gesichert') + (g.perf && g.perf.mips ? ' · Ø ' + g.perf.mips + ' MIPS' : '') + '</div>' : '') + '</div>' + (g.vm ? '<div class="row mt" style="gap:8px;flex-wrap:wrap"><a class="btn" href="player.html?id=' + g.id + '&kalt=1">Kaltstart (ohne Schnellstart)</a><button class="btn" data-act="exportDisk" data-id="' + g.id + '">⬇ Festplatten-Image exportieren</button></div>' : '');
     } else if (tab === 'report') {
       if (!R) h = '<div class="empty">Kein Bericht vorhanden. „Erneut prüfen“ tippen.</div>';
       else {
@@ -233,18 +235,43 @@
       g.metaSource = 'KI-Vorschlag (online, ' + new Date().toLocaleDateString('de-DE') + ') – bitte prüfen'; await RRP.saveGame(g); App.toast('Vorschlag lokal gespeichert – bitte prüfen'); openGame(g.id, 'info');
     } catch (e) { App.toast(e.message, 'err'); el.disabled = false; }
   };
+  App.actions.assignVm = async function (el) {
+    var g = RRP.game(el.dataset.id), v = App.$('#vmSel').value;
+    g.vmId = v || null; if (!v) { g.runtime = null; } await RRP.saveGame(g); await RRP.Agent.run(g.id);
+    App.toast(v ? 'PC zugeordnet – Status E bis zum Test' : 'Zuordnung entfernt'); openGame(g.id, 'info');
+  };
+  App.actions.newVm = async function () {
+    var cds = await RRP.VM.cdChoices();
+    App.modal('<h2>Windows-PC anlegen</h2><p class="sm mut">Experimentell. Du brauchst eine eigene Windows-95/98-Installations-CD als ISO (unter CD Import importieren) oder ein fertiges Festplatten-Image.</p>' +
+      '<label class="f">Name<input id="vmN" value="Windows-98-PC"></label><div class="grid g2"><label class="f">System<select id="vmO"><option>Windows 98 SE</option><option>Windows 98</option><option>Windows 95</option><option>Windows ME</option></select></label>' +
+      '<label class="f">Arbeitsspeicher<select id="vmM"><option value="64">64 MB</option><option value="128" selected>128 MB (empfohlen)</option><option value="256">256 MB</option></select></label>' +
+      '<label class="f">Festplatte<select id="vmS"><option value="1024">1 GB</option><option value="2000" selected>2 GB (empfohlen)</option><option value="4000">4 GB</option></select></label>' +
+      '<label class="f">Installations-CD<select id="vmC"><option value="">– keine –</option>' + cds.map(function (c, i) { return '<option value="' + i + '">' + esc(c.label) + ' (' + RRP.fmtSize(c.size) + ')</option>'; }).join('') + '</select></label></div>' +
+      '<label class="f">… oder fertiges Festplatten-Image (.img, roh) importieren<input type="file" id="vmF" accept=".img,.ima,.raw,.hdd,*/*"></label>' +
+      '<div class="row mt"><span class="sp"></span><button class="btn" data-act="closeModal">Abbrechen</button><button class="btn pri" id="vmOk">Anlegen</button></div><div id="vmP" class="xs mut mt"></div>', function (b) {
+      App.$('#vmOk', b).onclick = async function () {
+        var btn = this; btn.disabled = true; App.$('#vmP', b).textContent = 'Lege Festplatte an …';
+        try {
+          var ci = App.$('#vmC', b).value, df = App.$('#vmF', b).files[0];
+          var g = await RRP.VM.create({ name: App.$('#vmN', b).value.trim(), os: App.$('#vmO', b).value, memMB: +App.$('#vmM', b).value, sizeMB: +App.$('#vmS', b).value, installCd: ci !== '' ? cds[+ci] : null, diskFile: df || null, onProg: function (n) { App.$('#vmP', b).textContent = 'Kopiere Image … ' + RRP.fmtSize(n); } });
+          App.closeModal(); App.toast('PC angelegt'); openGame(g.id, 'info');
+        } catch (e) { App.$('#vmP', b).textContent = '⚠ ' + e.message; btn.disabled = false; }
+      };
+    });
+  };
   App.actions.rerunAgent = async function (el) { await RRP.Agent.run(el.dataset.id); App.toast('Kompatibilität neu geprüft'); openGame(el.dataset.id, 'report'); };
   App.actions.delGame = async function (el) {
     var g = RRP.game(el.dataset.id);
     if (!await App.confirm('Spiel löschen?', 'Löscht „' + esc(g.title) + '“ samt gesicherter Originalkopie, Spielständen und Bericht <b>unwiderruflich</b> aus dem App-Speicher. Deine Dateien in der Dateien-App bleiben unberührt.', 'Endgültig löschen', true)) return;
     await RRP.deleteGame(g.id); App.closeModal(); App.toast('Gelöscht');
   };
+  App.actions.exportDisk = async function (el) { var g = RRP.game(el.dataset.id); download(RRP.safeName(g.title) + '.img', await RRP.VM.disk(g.id)); };
   App.actions.verifyGame = async function (el) { el.disabled = true; el.textContent = 'Prüfe …'; var r = await RRP.verify(el.dataset.id); App.toast(r.every(function (x) { return /^OK/.test(x.status); }) ? 'Alle Dateien unverändert' : 'Abweichungen gefunden', r.every(function (x) { return /^OK/.test(x.status); }) ? '' : 'err'); openGame(el.dataset.id, 'files'); };
   App.actions.exportFile = async function (el) { var fs = await RRP.files(el.dataset.g), f = fs.filter(function (x) { return x.id === el.dataset.id; })[0]; download(f.name, await RRP.readFile(f)); };
   function mw3HTML(R) {
     var m = R.mw3;
-    return '<div class="card mb" style="border-color:rgba(255,77,94,.45)"><h3>MECHWARRIOR 3 – Kompatibilitätstest</h3><div class="list">' + m.rows.map(function (r) { return '<div class="li"><span style="width:22px">' + (r.ok ? '✅' : '⛔') + '</span><div class="sp"><b class="sm">' + esc(r.k) + '</b><div class="xs mut">' + esc(r.v) + '</div></div>' + lv(r.level) + '</div>'; }).join('') +
-      '</div><p class="mt">' + badge('D') + '</p><p class="sm">' + esc(m.summary) + '</p></div>';
+    return '<div class="card mb" style="border-color:rgba(255,77,94,.45)"><h3>MECHWARRIOR 3 – Kompatibilitätstest</h3><div class="list">' + m.rows.map(function (r) { return '<div class="li"><span style="width:22px">' + (r.ok ? '✅' : r.ok === null ? '⏳' : '⛔') + '</span><div class="sp"><b class="sm">' + esc(r.k) + '</b><div class="xs mut">' + esc(r.v) + '</div></div>' + lv(r.level) + '</div>'; }).join('') +
+      '</div><p class="mt">' + badge(m.result || 'D') + '</p><p class="sm">' + esc(m.summary) + '</p></div>';
   }
 
   /* ======================= CD Import ======================= */
@@ -300,6 +327,12 @@
     var list = gamesOf(['pc', 'dos']);
     h += '<div class="card mb" style="border-color:rgba(249,200,14,.35)"><b>Ehrlicher Stand:</b> DOS-Spiele laufen lokal über DOSBox (WebAssembly). Für Windows-Spiele gibt es auf iPadOS-Safari derzeit <b>keine</b> integrierte Laufzeit – sie werden importiert, analysiert und als <b>D</b> markiert, bis eine getestete Laufzeit existiert. Kein Streaming, kein Remote-PC.</div>';
     h += list.length ? '<div class="gcards mb">' + list.map(gameCard).join('') + '</div>' : '<div class="empty mb">Noch keine PC-Spiele importiert.</div>';
+    var vms = RRP.VM.list();
+    h += '<div class="card mb" style="border-color:rgba(157,78,221,.45)"><div class="row mb"><h3>💻 Windows-PC im iPad (experimentell)</h3><span class="sp"></span><button class="btn sm pri" data-act="newVm">＋ PC anlegen</button></div>' +
+      '<p class="sm">Ein kompletter x86-PC läuft lokal in der App (v86, WebAssembly) – ohne Streaming. Darauf installierst du deine eigene Windows-98-CD und startest Spiele von ihren CD-Images. Kein 3D-Beschleuniger: Es laufen nur Spiele mit Software-Renderer, etwa MechWarrior 3. Ob es flüssig genug ist, zeigt die MIPS-Anzeige im Spiel.</p>' +
+      (vms.length ? '<div class="gcards">' + vms.map(gameCard).join('') + '</div>' : '<div class="empty">Noch kein PC.</div>') +
+      '<details class="mt"><summary class="sm"><b>So geht’s (Schritt für Schritt)</b></summary><ol class="sm" style="padding-left:18px">' +
+      ['Windows-98-CD als ISO in der Dateien-App bereitlegen und unter <b>CD Import</b> importieren (eigene Lizenz).', 'Hier <b>＋ PC anlegen</b>: Festplatte 1–2 GB, 128 MB RAM, Windows-CD wählen.', 'PC starten → von CD booten → Windows installieren (FDISK/FORMAT werden vom Setup angeboten). Dauert auf dem iPad lange; zwischendurch 💾 sichern.', 'MechWarrior-3-CD importieren, im Bericht den PC zuordnen und ▶ starten. Im Spiel den Software-Renderer wählen.', 'Nach dem Test ✓ oder ✗ tippen – erst dann steht fest, ob es spielbar ist.'].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol></details></div>';
     var mw = S.games.filter(function (g) { return g.profile === 'mw3'; });
     h += '<div class="card mb"><div class="row mb"><h3>Testspiel: MECHWARRIOR 3 (Original-PC-CD)</h3><span class="sp"></span>' + (mw.length ? '<button class="btn sm pri" data-act="openGame" data-id="' + mw[0].id + '">Bericht öffnen</button>' : '<button class="btn sm pri" data-act="go" data-v="import">CD-Image importieren</button>') + '</div>' +
       '<div class="grid g2"><div><h3 class="sm">Dokumentierte Eigenschaften</h3><div class="list">' + RRP.MW3.facts.map(function (f) { return '<div class="li"><div class="sp"><b class="sm">' + esc(f.k) + '</b><div class="xs mut">' + esc(f.v) + '</div></div>' + lv(f.level) + '</div>'; }).join('') + '</div></div>' +
@@ -317,7 +350,7 @@
     ['Konsolen – EmulatorJS 4.2 (libretro-Cores)', 'NES/SNES/GB/GBA/MD/SMS/GG (emuliert)', 'WebGL2 (WebGL1-Fallback)', 'Web Audio', 'Touch-Gamepad, Gamepad API', 'ROM aus Tresor, Save States', 'Ja (gecacht)', 'y', 'GPL-3.0 + Core-Lizenzen', 'integriert'],
     ['Windows 3.x – DOSBox-X in js-dos', 'x86 (emuliert)', 'VGA/SVGA', 'SB16', 'Maus/Tastatur', 'Windows-3.1-Installation des Nutzers nötig', 'möglich', 'p', 'GPL-2.0 + Windows-Lizenz', 'mittel, nicht integriert'],
     ['Windows 95/98 – DOSBox-X in js-dos', 'x86 Pentium-Klasse (emuliert, ohne JIT)', '2D; 3dfx-Voodoo-Emulation, D3D über Voodoo-Treiber', 'SB16', 'Maus/Tastatur', 'Eigenes Win9x-Image (Hunderte MB)', 'möglich', 'p', 'GPL-2.0 + Windows-Lizenz', 'hoch; Leistung auf A12Z ungetestet'],
-    ['Windows 95/98/XP – v86', 'x86 Pentium 4 (WASM-JIT im Emulator)', 'VGA/VBE ohne 3D', 'SB16', 'Maus/Tastatur', 'Disk-Image des Nutzers', 'möglich', 'p', 'BSD-2', 'hoch; kein Direct3D'],
+    ['Windows 95/98 – v86 (in dieser App)', 'x86 Pentium 4 (WASM-JIT im Emulator)', 'VGA/VBE ohne 3D (Software-Renderer der Spiele)', 'SB16', 'Touch-Trackpad, Tasten, Gamepad', 'Festplatte im Tresor (OPFS), Schnellstart-Zustand', 'ja (gecacht)', 'p', 'BSD-2 + eigene Windows-Lizenz', 'integriert, experimentell'],
     ['Wine im Browser – Boxedwine', 'x86 (emuliert, Web-Build ohne JIT)', 'OpenGL/Direct3D experimentell', 'teilweise', 'Maus/Tastatur', 'Dateisystem-Image', 'möglich', 'p', 'GPL', 'sehr hoch; laut Projekt langsam'],
     ['Wine / Proton nativ', 'x86/x64-Host nötig', 'D3D→OpenGL/Vulkan', 'ja', 'ja', '–', '–', 'n', 'LGPL', 'auf iPadOS nicht möglich'],
     ['QEMU / UTM SE', 'x86 (TCG ohne JIT)', 'kein 3D für Win9x', 'ja', 'ja', 'App-Container', 'ja', 'n', 'GPL-2.0 / Apache-2.0', 'eigene App, nicht im Browser'],
@@ -345,6 +378,8 @@
       files: ['vendor/js-dos/js-dos.js', 'vendor/js-dos/js-dos.css', 'vendor/js-dos/emulators/emulators.js', 'vendor/js-dos/emulators/wdosbox.js', 'vendor/js-dos/emulators/wdosbox.wasm', 'vendor/js-dos/emulators/wlibzip.js', 'vendor/js-dos/emulators/wlibzip.wasm'] },
     { id: 'ejs', name: 'Retro-Konsolen – EmulatorJS 4.2.3', license: 'GPL-3.0 (Cores: eigene Lizenzen)', src: 'https://github.com/EmulatorJS/EmulatorJS', status: 'Implementiert · automatisch getestet (NES)', ok: true,
       files: ['vendor/emulatorjs/data/loader.js', 'vendor/emulatorjs/data/emulator.css', 'vendor/emulatorjs/data/version.json', 'vendor/emulatorjs/data/localization/de-GER.json'].concat(['emulator', 'nipplejs', 'shaders', 'storage', 'gamepad', 'GameManager', 'socket.io.min', 'compression'].map(function (n) { return 'vendor/emulatorjs/data/src/' + n + '.js'; }), ['extractzip.js', 'extract7z.js', 'libunrar.js', 'libunrar.wasm'].map(function (n) { return 'vendor/emulatorjs/data/compression/' + n; })) },
+    { id: 'v86', name: 'Windows-9x-PC – v86 0.5.494 (x86 in WebAssembly) + SeaBIOS', license: 'BSD-2 (v86) · LGPL-3 (SeaBIOS/VGABIOS)', src: 'https://github.com/copy/v86', status: 'Experimentell · Boot/Eingabe/Sichern automatisch getestet · Windows 98 ungetestet', ok: true,
+      files: ['vendor/v86/libv86.js', 'vendor/v86/v86.wasm', 'vendor/v86/seabios.bin', 'vendor/v86/vgabios.bin'] },
     { id: 'core-fceumm', name: 'Core NES – FCEUmm', license: 'GPL-2.0', status: 'Implementiert · automatisch getestet', ok: true, files: ['vendor/emulatorjs/data/cores/fceumm-wasm.data', 'vendor/emulatorjs/data/cores/fceumm-legacy-wasm.data', 'vendor/emulatorjs/data/cores/reports/fceumm.json'] },
     { id: 'core-snes9x', name: 'Core SNES – Snes9x', license: 'Snes9x-Lizenz (nicht kommerziell)', status: 'Implementiert · nicht einzeln getestet', ok: true, files: ['vendor/emulatorjs/data/cores/snes9x-wasm.data', 'vendor/emulatorjs/data/cores/snes9x-legacy-wasm.data', 'vendor/emulatorjs/data/cores/reports/snes9x.json'] },
     { id: 'core-gambatte', name: 'Core Game Boy / Color – Gambatte', license: 'GPL-2.0', status: 'Implementiert · nicht einzeln getestet', ok: true, files: ['vendor/emulatorjs/data/cores/gambatte-wasm.data', 'vendor/emulatorjs/data/cores/gambatte-legacy-wasm.data', 'vendor/emulatorjs/data/cores/reports/gambatte.json'] },
@@ -353,9 +388,9 @@
   ];
   function runtimeTreeHTML() {
     var m = [['PC Runtime Manager', ''], ['├── DOS Runtime', 'Implementiert · automatisch getestet · iPad ungetestet', 'ok'], ['├── Windows 3.x Runtime', 'Nicht implementiert – möglich über DOSBox-X + eigene Windows-3.1-Installation (Recherche)', 'warn'],
-      ['├── Windows 95/98 Compatibility', 'Nicht implementiert – DOSBox-X/v86/Boxedwine experimentell, Leistung auf A12Z ungetestet', 'warn'], ['├── Windows XP Compatibility Research', 'Nicht unterstützt – kein Direct3D im Browser, Emulation zu langsam', 'bad'],
-      ['├── Graphics Translation', 'DOS-VGA/SVGA → Canvas: ja · Direct3D/DirectDraw → WebGL: nicht verfügbar', 'warn'], ['├── Audio Translation', 'SB16/AdLib → Web Audio (DOSBox) · Konsolen-APU → Web Audio', 'ok'],
-      ['├── Input Translation', 'Touch-Overlay/Gamepad → DOS-Tastencodes: implementiert & getestet', 'ok'], ['└── Virtual File System', 'Tresor (OPFS/IndexedDB) → Laufwerk C:/D: (ZIP-Bundle, imgmount)', 'ok']];
+      ['├── Windows 95/98 Compatibility', 'Experimentell integriert: x86-PC (v86) mit eigener Windows-CD · Leistung auf A12Z ungetestet', 'warn'], ['├── Windows XP Compatibility Research', 'Nicht unterstützt – kein Direct3D im Browser, Emulation zu langsam', 'bad'],
+      ['├── Graphics Translation', 'DOS-VGA/SVGA und Windows-VGA/VBE → Canvas: ja · Direct3D-Beschleunigung: nicht verfügbar (nur Software-Renderer der Spiele)', 'warn'], ['├── Audio Translation', 'SB16/AdLib → Web Audio (DOSBox) · Konsolen-APU → Web Audio', 'ok'],
+      ['├── Input Translation', 'Touch/Gamepad → DOS-Tasten und PC-Scancodes, Bildschirm als Maus-Trackpad: implementiert & getestet', 'ok'], ['└── Virtual File System', 'Tresor (OPFS/IndexedDB) → Laufwerk C:/D: (ZIP-Bundle, imgmount)', 'ok']];
     return '<div class="modtree">' + m.map(function (r) { return '<div class="row" style="gap:10px;flex-wrap:wrap"><span class="mono">' + esc(r[0]) + '</span>' + (r[1] ? '<span class="chip ' + r[2] + '">' + esc(r[1]) + '</span>' : '') + '</div>'; }).join('') + '</div>';
   }
   App.views.runtimes = function () {
@@ -384,12 +419,12 @@
     var played = S.games.filter(function (g) { return g.perf && g.perf.fps; }).sort(function (a, b) { return (b.perf.at || 0) - (a.perf.at || 0); })[0];
     var rows = [['App-Ladezeit (dieser Start)', nav ? Math.round(nav.loadEventEnd || nav.domContentLoadedEventEnd) + ' ms' : 'nicht messbar'], ['JS-Speicher', performance.memory ? RRP.fmtSize(performance.memory.usedJSHeapSize) + ' (Schätzung des Browsers)' : 'in Safari nicht messbar'],
       ['CPU-Auslastung', 'vom Browser nicht messbar'], ['Speicher belegt', est && est.quota ? RRP.fmtSize(est.usage) + ' von ' + RRP.fmtSize(est.quota) : 'nicht messbar'], ['Cache-Größe', cb ? RRP.fmtSize(cb.total) : 'nicht messbar'],
-      ['Lokaler Speicher', S.backend || '–'], ['Letzte gemessene Spiel-FPS', played ? esc(played.title) + ': Ø ' + played.perf.fps + ' FPS (' + App.ago(played.perf.at) + ')' : 'noch kein Spiel gemessen']];
+      ['Lokaler Speicher', S.backend || '–'], ['Letzte gemessene Spiel-FPS', played ? esc(played.title) + ': Ø ' + played.perf.fps + ' FPS (' + App.ago(played.perf.at) + ')' : 'noch kein Spiel gemessen'], ['Windows-PC-Leistung', (function () { var v = S.games.filter(function (g) { return g.perf && g.perf.mips; })[0]; return v ? esc(v.title) + ': Ø ' + v.perf.mips + ' MIPS (Pentium II 233 ≈ einige hundert MIPS)' : 'noch nicht gemessen'; })()]];
     el.innerHTML = rows.map(function (r) { return '<div>' + r[0] + '</div><div>' + r[1] + '</div>'; }).join('');
   }
   App.actions.cacheRuntimes = async function (el) {
     el.disabled = true; var files = []; RUNTIMES.forEach(function (r) { files = files.concat(r.files); });
-    files = files.concat(['player.html', 'platform/vault.js', 'platform/controls.js', 'platform/player.js', 'platform/platform.css', 'platform/views.js']);
+    files = files.concat(['player.html', 'platform/vault.js', 'platform/controls.js', 'platform/vm.js', 'platform/player.js', 'platform/platform.css', 'platform/views.js']);
     var c = await caches.open('retro-rt-v1'), done = 0, errs = 0;
     for (var i = 0; i < files.length; i++) { try { var res = await fetch(files[i], { cache: 'reload' }); if (res.ok) await c.put(new URL(files[i], location.href).href, res); else errs++; } catch (e) { errs++; } done++; el.textContent = '⬇ ' + done + '/' + files.length; }
     App.toast(errs ? errs + ' Dateien nicht geladen (offline?)' : 'Alle Laufzeiten sind jetzt offline verfügbar', errs ? 'err' : ''); el.disabled = false; el.textContent = '⬇ Alle Laufzeiten offline verfügbar machen';

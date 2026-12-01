@@ -329,7 +329,7 @@
     sms: { sys: 'segaMS', label: 'Sega Master System', core: 'genesis_plus_gx' }, gg: { sys: 'segaGG', label: 'Sega Game Gear', core: 'genesis_plus_gx' }
   };
   RRP.CONSOLE = CONSOLE;
-  var KIND = RRP.KIND = { pc: 'PC-Spiel (Windows)', dos: 'DOS-Spiel', retro: 'Klassische Konsole', modern: 'Moderne Konsole', ipad: 'Natives iPad-Spiel', unknown: 'Unbekannt' };
+  var KIND = RRP.KIND = { vm: 'Virtueller PC (Windows 9x)', pc: 'PC-Spiel (Windows)', dos: 'DOS-Spiel', retro: 'Klassische Konsole', modern: 'Moderne Konsole', ipad: 'Natives iPad-Spiel', unknown: 'Unbekannt' };
   var MODERN = /\.(xci|nsp|nro|wbfs|rvz|gcm|cia|3ds|pkg|xex|chd|cso|pbp)$/i;
   var PC_EXT = ['iso', 'bin', 'cue', 'img', 'zip', '7z', 'rar', 'exe', 'dll', 'cab', 'ini', 'cfg', 'com', 'bat', 'msi', 'txt', 'inf', 'hlp', 'dat', 'mdf', 'mds', 'ccd', 'sub', 'nrg', 'ogg', 'wav', 'mp3', 'flac', 'pak', 'lib', 'ovl', 'drv', 'vxd', 'conf'];
   RRP.ACCEPT = Object.keys(CONSOLE).map(function (e) { return '.' + e; }).concat(PC_EXT.map(function (e) { return '.' + e; })).join(',');
@@ -405,9 +405,11 @@
     D: ['D', 'Technisch nicht unterstützt', 'bad'], E: ['E', 'Noch nicht getestet', 'gray']
   };
   // Nachweis-Stufen: getestet > analysiert (aus Bytes gelesen) > dokumentiert (Herstellerangaben/Quellen) > vermutet
+  function S0(g) { return RRP.state.reports[g.id] || null; }
   Agent.run = async function (gid, opts) {
     opts = opts || {}; var L = opts.log || function () { };
-    var g = RRP.game(gid), files = await RRP.files(gid), originals = files.filter(function (f) { return f.role === 'original'; });
+    var g0 = RRP.game(gid); if (g0 && g0.kind === 'vm') return S0(g0);
+    var g = g0, files = await RRP.files(gid), originals = files.filter(function (f) { return f.role === 'original'; });
     var R = { id: 'r_' + gid, gameId: gid, at: Date.now(), steps: [], evidence: [], tree: [], exes: [], questions: [], profile: null };
     var S = function (n, title, result, level) { R.steps.push({ n: n, title: title, result: result, level: level || 'analysiert' }); };
     var E = function (claim, level, src) { R.evidence.push({ claim: claim, level: level, src: src || null }); };
@@ -527,6 +529,14 @@
       R.profile = 'mw3'; R.mw3 = RRP.MW3.check(R, an, isoInfo); status = 'D'; kind = 'pc';
     }
 
+    // Zugeordneter experimenteller Windows-PC (v86)
+    var vmg = g.vmId && RRP.game(g.vmId);
+    if (kind === 'pc' && vmg) {
+      runtime = 'v86:pc'; status = 'E';
+      S(7, 'Laufzeit (zugeordnet)', 'Experimenteller Windows-PC „' + vmg.title + '“ (v86, x86 in WebAssembly). CD wird beim Start eingelegt.', 'nicht getestet');
+      if (R.mw3) R.mw3.rows.forEach(function (r) { if (r.k === 'Laufzeitumgebung geprüft') { r.ok = null; r.v = 'Experimenteller Windows-PC „' + vmg.title + '“ zugeordnet – spielbar erst nach Start- und Funktionstest auf dem iPad'; r.level = 'nicht getestet'; } });
+      if (R.mw3) { R.mw3.result = 'E'; }
+    }
     // 10. Test
     S(10, 'Test durchführen', runtime ? 'Starttest erfolgt beim ersten Spielstart (automatische Bildprüfung) + Funktionstest durch dich. Bis dahin: E/C.' : 'Kein Start möglich – keine Laufzeit.', 'nicht getestet');
     // 11. Bericht
@@ -553,13 +563,13 @@
       { k: 'Erscheinung', v: 'Juni 1999, Zipper Interactive / MicroProse (Hasbro Interactive)', level: 'dokumentiert' },
       { k: 'Betriebssystem', v: 'Windows 95/98 (32-Bit, Win32)', level: 'dokumentiert' },
       { k: 'Prozessor/RAM', v: 'empfohlen Pentium II 233 MHz, 64 MB RAM, 4×-CD-ROM', level: 'dokumentiert' },
-      { k: 'Grafik', v: 'Neue 3D-beschleunigte Engine; 3D-Beschleuniger (Direct3D) empfohlen/vorausgesetzt', level: 'dokumentiert' },
+      { k: 'Grafik', v: 'Neue 3D-beschleunigte Engine (Direct3D). Laut Spielerbericht gibt es zusätzlich einen Software-Renderer, der ohne 3D-Karte läuft – damit ist eine reine CPU-Emulation grundsätzlich möglich.', level: 'dokumentiert (Forum)' },
       { k: 'Sound', v: 'Windows-Sound über DirectX (DirectSound vermutet – per Import-Analyse der EXE zu bestätigen)', level: 'vermutet' },
       { k: 'Eingabe', v: 'Tastatur, Maus, Joystick (DirectInput vermutet)', level: 'vermutet' }
     ],
     runtimes: [
       { n: 'Natives Windows / Wine (x86)', ipad: 'Nicht verfügbar', why: 'iPadOS erlaubt keine fremden x86-Binärprogramme; Wine braucht einen x86- oder ARM-Linux/macOS-Host.' },
-      { n: 'v86 (x86-Emulator in WebAssembly) + Windows 98', ipad: 'Kein 3D', why: 'Emuliert nur VGA/VBE ohne 3D-Beschleuniger. Ein experimenteller OpenGL-Pfad existiert in einem Fork, Direct3D nicht. Windows-98-Lizenz nötig.' },
+      { n: 'v86 (x86-Emulator in WebAssembly) + Windows 98', ipad: 'Integriert (experimentell)', why: 'Kein 3D, aber MW3 hat einen Software-Renderer. Läuft lokal in dieser App (PC Gaming → Windows-PC). Eigene Windows-98-CD nötig. Ob die Rechenleistung des A12Z reicht, zeigt erst der Test (MIPS-Anzeige im Spiel).' },
       { n: 'js-dos / DOSBox-X (Win 9x)', ipad: 'Experimentell, nicht integriert', why: 'DOSBox-X kann Windows 9x mit 3dfx-Voodoo-Emulation; im Browser ohne JIT. Erreichbare CPU-Leistung auf dem A12Z liegt nach Einschätzung weit unter Pentium II 233 – nicht gemessen. Eigenes Windows-98-Image nötig.' },
       { n: 'Boxedwine (Wine in WebAssembly)', ipad: 'Experimentell, nicht integriert', why: 'Läuft im Browser, Direct3D experimentell; der Web-Build ist laut Projekt ohne JIT langsam. Nicht auf dem iPad getestet.' },
       { n: 'Cloud-/PC-Streaming', ipad: 'Ausgeschlossen', why: 'Laut Vorgabe nicht erlaubt.' }
@@ -575,10 +585,10 @@
       var aud = an && an.audio.length ? an.audio.join(', ') : null;
       rows.push({ k: 'Soundanforderungen erkannt', ok: !!aud, v: aud || 'nicht aus Dateien ablesbar (DirectSound vermutet)', level: aud ? 'analysiert' : 'vermutet' });
       rows.push({ k: 'Kopierschutz', ok: !(an && an.protection.length), v: an && an.protection.length ? an.protection.join(', ') + ' – wird nicht umgangen' : 'keine bekannten Signaturen gefunden', level: 'analysiert' });
-      rows.push({ k: 'Laufzeitumgebung geprüft', ok: false, v: 'Keine Windows-/Direct3D-Laufzeit auf iPadOS-Safari verfügbar → D', level: 'dokumentiert' });
+      rows.push({ k: 'Laufzeitumgebung geprüft', ok: false, v: 'Noch kein Windows-PC zugeordnet. Möglich: experimenteller Windows-98-PC (v86) mit dem Software-Renderer von MW3 → PC Gaming', level: 'dokumentiert' });
       rows.push({ k: 'Touchsteuerung geprüft', ok: false, v: 'Cockpit-Layout entworfen (Controller Studio). Nicht funktionsfähig, solange keine Laufzeit Eingaben annimmt.', level: 'nicht getestet' });
       rows.push({ k: 'Offlinefähigkeit geprüft', ok: true, v: 'Bibliothek, Bericht und Originalkopie sind offline verfügbar; Spielstart nicht möglich.', level: 'getestet' });
-      return { rows: rows, result: 'D', summary: 'MechWarrior 3 ist ein 32-Bit-Windows-Spiel mit Direct3D-Pflicht. Auf dem iPad gibt es im Browser derzeit keine Laufzeit, die Windows 9x mit 3D-Beschleunigung in spielbarer Geschwindigkeit bereitstellt. Ergebnis: D – technisch nicht unterstützt. Die Originaldaten bleiben gesichert; der Bericht wird bei neuen Laufzeiten erneut geprüft.' };
+      return { rows: rows, result: 'D', summary: 'MechWarrior 3 ist ein 32-Bit-Windows-Spiel. Eine Laufzeit mit 3D-Beschleunigung gibt es im iPad-Browser nicht, aber das Spiel hat einen Software-Renderer. Weg: experimenteller Windows-98-PC (v86) in dieser App, mit eigener Windows-98-CD. Ohne zugeordneten PC: D. Mit PC: E, bis Start- und Funktionstest auf dem iPad zeigen, ob es flüssig genug läuft.' };
     }
   };
 })(window);
