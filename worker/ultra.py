@@ -302,7 +302,7 @@ def step_analyze():
         used = []
         for i in sorted(range(total), key=lambda i: -(loud[i] + 0.4 * sum(rate[max(0, i - 5):i + 5]))):
             if any(abs(i - j) < hi for j in used): continue
-            used.append(i); s = max(0, i - lo * 0.5)
+            used.append(i); s = max(0, min(i - lo * 0.5, total - (lo + hi) / 2))
             cands.append({'start': s, 'end': min(total, s + (lo + hi) / 2), 'title': f'Moment bei {ts(i + meta["offset"])}', 'description': 'Lauter/dichter Moment',
                           'hook': '', 'category': 'reaktion', 'reason': f'+{loud[i]} dB', 'by': 'signal',
                           'scores': {'hook': 10, 'entertainment': 10, 'clarity': 10, 'dynamics': min(15, 6 + loud[i]), 'standalone': 8, 'platform': 6}})
@@ -685,8 +685,11 @@ CLIPS: {json.dumps(reports, ensure_ascii=False)}""", temperature=0.2)
                 try: return max(0.0, min(8.0, float(fix.get(k) or 0)))
                 except Exception: return 0.0
             s = edl['segments'][0][0] + num('trim_start') - num('extend_start'); e = edl['segments'][-1][1] - num('trim_end') + num('extend_end')
+            if 'length' in bad and (e - s) < O['min'] * 0.6:
+                e = min(edl['window']['end'] + 30, s + O['min'])  # zu kurz: bis zur Mindestlänge verlängern
             s, e = snap(s, e, lines, words) if ('sentence_start' in bad or 'sentence_end' in bad or num('extend_end') or num('extend_start')) else (s, e)
             s = max(edl['window']['start'], s); e = min(edl['window']['end'], e)
+            if 'length' in bad and e - s < O['min'] * 0.6: event('qa', f"{cl['id']}: Quelle zu kurz für die Mindestlänge – bleibt markiert"); continue
             segs = [[max(a, s), min(b, e)] for a, b in edl['segments'] if b > s and a < e]
             if segs and segs[0][0] > s + 0.01: segs[0][0] = s
             if segs and segs[-1][1] < e - 0.01: segs[-1][1] = e
