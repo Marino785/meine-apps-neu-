@@ -10,12 +10,10 @@ on:
       url: { description: 'Video-Link oder upload:<pfad>', required: false, default: '' }
       opts: { description: 'Einstellungen (JSON)', required: false, default: '{}' }
       edl: { description: 'Studio-Anfrage (JSON)', required: false, default: '{}' }
-  push:
-    paths: ['worker/.ultra-test']
 permissions:
   contents: write
 concurrency:
-  group: ultra-${{ inputs.job || github.run_id }}-${{ inputs.req || 'a' }}
+  group: ultra-${{ inputs.job }}-${{ inputs.req || 'a' }}
   cancel-in-progress: false
 jobs:
   run:
@@ -23,12 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     env:
-      MODE: ${{ inputs.mode || 'render' }}
-      JOB: ${{ inputs.job || 'test-u1' }}
-      REQ: ${{ inputs.req || format('t{0}', github.run_number) }}
-      URL: ${{ inputs.url || 'https://www.twitch.tv/shroud/clip/ZealousAgreeablePoultryHeyGuys-IOxAVg64-JTLdcyR' }}
-      OPTS: ${{ inputs.opts || '{"clips":2,"candidates":4,"min":8,"max":20,"formats":["916","11"]}' }}
-      EDL: ${{ inputs.edl || '{"clip":"c01","base":1,"note":"Test Studio-Render","edl":{"texts":[{"t0":0,"t1":3,"text":"STUDIO TEST","style":"hook"}],"captions":{"color":"FFD400","pos":"center"},"zooms":[{"t":1,"d":1.5,"z":1.2}],"formats":["916"]}}' }}
+      MODE: ${{ inputs.mode }}
+      JOB: ${{ inputs.job }}
+      REQ: ${{ inputs.req }}
+      URL: ${{ inputs.url }}
+      OPTS: ${{ inputs.opts }}
+      EDL: ${{ inputs.edl }}
       WORK: ${{ github.workspace }}/work
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
