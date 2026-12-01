@@ -1,0 +1,398 @@
+{
+ "v": 2,
+ "job": "test-u1",
+ "mode": "analyze",
+ "created": 1796167712,
+ "error": null,
+ "source": {
+  "kind": "twitch_clip",
+  "url": "https://www.twitch.tv/shroud/clip/ZealousAgreeablePoultryHeyGuys-IOxAVg64-JTLdcyR",
+  "title": "Putaaaaaaaaaa",
+  "channel": "cooloutsidertv",
+  "duration": 30.0,
+  "lang": "en",
+  "range": [
+   0.0,
+   30.0
+  ],
+  "thumb": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/5d667201-c26a-461c-98a8-55e6f66495da/landscape/thumb/thumb-0000000000-1920x1080.jpg"
+ },
+ "opts": {
+  "clips": 2,
+  "candidates": 4,
+  "min": 8,
+  "max": 20,
+  "formats": [
+   "916",
+   "11"
+  ],
+  "layout": "auto",
+  "lang": "auto",
+  "captions": true,
+  "color": "FF2A2A",
+  "keycolor": "FFD400",
+  "capsize": 82,
+  "hookText": true,
+  "jumpcuts": true,
+  "zoom": true,
+  "model": "small",
+  "from": null,
+  "to": null,
+  "qa": true,
+  "second": true,
+  "maxRevisions": 1,
+  "budget": {
+   "calls": 40,
+   "tokens": 1500000
+  },
+  "models": {
+   "gemini": "auto",
+   "xai": "auto"
+  }
+ },
+ "usage": {},
+ "agents": [],
+ "events": [
+  {
+   "t": 1796167597,
+   "kind": "import",
+   "msg": "Quelle erkannt: twitch_clip"
+  },
+  {
+   "t": 1796167601,
+   "kind": "import",
+   "msg": "Importiert: Putaaaaaaaaaa (0:30), Abschnitt 0:00–0:30"
+  },
+  {
+   "t": 1796167606,
+   "kind": "transcript",
+   "msg": "42 Wörter, Sprache en"
+  },
+  {
+   "t": 1796167611,
+   "kind": "analysis",
+   "msg": "Signale: 30s Ton, 1 Szenenwechsel, KI verfügbar: keine"
+  },
+  {
+   "t": 1796167611,
+   "kind": "fallback",
+   "msg": "Keine KI-Auswahl verfügbar – Kandidaten aus Lautstärke- und Sprechdichte-Spitzen"
+  },
+  {
+   "t": 1796167611,
+   "kind": "second",
+   "msg": "Zweitmeinung nicht verfügbar (zweiter Anbieter fehlt oder Fehler) – Erstbewertung gilt"
+  },
+  {
+   "t": 1796167611,
+   "kind": "highlight",
+   "msg": "2 Kandidaten, 2 ausgewählt"
+  },
+  {
+   "t": 1796167611,
+   "kind": "content",
+   "msg": "Texte für 2 Clips (ohne KI: Standardtexte)"
+  },
+  {
+   "t": 1796167661,
+   "kind": "render",
+   "msg": "c01 fertig (gaming, 10s, 2 Segmente)"
+  },
+  {
+   "t": 1796167710,
+   "kind": "render",
+   "msg": "c02 fertig (gaming, 2s, 2 Segmente)"
+  }
+ ],
+ "models": {},
+ "candidates": [
+  {
+   "start": 18.42,
+   "end": 30.23,
+   "title": "Moment bei 0:23",
+   "description": "Lauter/dichter Moment",
+   "hook": "",
+   "category": "reaktion",
+   "reason": "+18.3 dB",
+   "by": "signal",
+   "scores": {
+    "hook": 10,
+    "entertainment": 10,
+    "clarity": 10,
+    "dynamics": 15,
+    "standalone": 8,
+    "platform": 6
+   },
+   "total": 59,
+   "transcript": "Alright. Okay, we gotta get out of here. Is there a reason for this or did I just steal this for no reason? Like is there actually a purpose to... Like can I do something and like... Rob this thing?",
+   "id": "k01",
+   "final": 59,
+   "selected": true,
+   "content": {
+    "title": "Moment bei 0:23",
+    "description": "Lauter/dichter Moment",
+    "hashtags": [
+     "#clips",
+     "#twitch"
+    ],
+    "tiktok": "",
+    "shorts": "",
+    "reels": "",
+    "youtube": "",
+    "hook_text": "",
+    "keywords": [],
+    "by": null
+   }
+  },
+  {
+   "start": 11.58,
+   "end": 19.2,
+   "title": "Moment bei 0:03",
+   "description": "Lauter/dichter Moment",
+   "hook": "",
+   "category": "reaktion",
+   "reason": "+-6.6 dB",
+   "by": "signal",
+   "scores": {
+    "hook": 10,
+    "entertainment": 10,
+    "clarity": 10,
+    "dynamics": -0.5999999999999996,
+    "standalone": 8,
+    "platform": 6
+   },
+   "total": 44,
+   "transcript": "You good? Alright.",
+   "id": "k02",
+   "final": 44,
+   "selected": true,
+   "content": {
+    "title": "Moment bei 0:03",
+    "description": "Lauter/dichter Moment",
+    "hashtags": [
+     "#clips",
+     "#twitch"
+    ],
+    "tiktok": "",
+    "shorts": "",
+    "reels": "",
+    "youtube": "",
+    "hook_text": "",
+    "keywords": [],
+    "by": null
+   }
+  }
+ ],
+ "clips": [
+  {
+   "id": "c01",
+   "cand": "k01",
+   "files": {
+    "916": "c01_916.mp4",
+    "11": "c01_11.mp4"
+   },
+   "thumb": "c01.jpg",
+   "proxy": "c01_proxy.mp4",
+   "src": "c01_src.mp4",
+   "layout": "gaming",
+   "edl": "edl_v1.json",
+   "versions": [
+    {
+     "v": 1,
+     "files": {
+      "916": "c01_916.mp4",
+      "11": "c01_11.mp4"
+     },
+     "thumb": "c01.jpg",
+     "note": "Automatisch erstellt",
+     "at": 1796167661
+    }
+   ],
+   "qa": {
+    "checks": [
+     {
+      "id": "format",
+      "ok": true,
+      "info": "1080x1920"
+     },
+     {
+      "id": "length",
+      "ok": true,
+      "info": "9.8s"
+     },
+     {
+      "id": "sentence_start",
+      "ok": true,
+      "info": "Alright."
+     },
+     {
+      "id": "sentence_end",
+      "ok": true,
+      "info": "thing?"
+     },
+     {
+      "id": "black",
+      "ok": true,
+      "info": "0.0s schwarz"
+     },
+     {
+      "id": "pauses",
+      "ok": true,
+      "info": "0.0s Stille"
+     },
+     {
+      "id": "audio",
+      "ok": true,
+      "info": "-15.2 LUFS"
+     },
+     {
+      "id": "captions",
+      "ok": true,
+      "info": "40 Wörter"
+     },
+     {
+      "id": "duplicate",
+      "ok": true,
+      "info": "7% Überschneidung"
+     }
+    ],
+    "passed": true,
+    "round": 1,
+    "revised": false,
+    "duration": 9.8,
+    "ai_ok": null,
+    "verdict": "Automatische Prüfung (ohne KI)",
+    "issues": [],
+    "by": null
+   },
+   "score": 59,
+   "rankScore": 59,
+   "title": "Moment bei 0:23",
+   "category": "reaktion",
+   "content": {
+    "title": "Moment bei 0:23",
+    "description": "Lauter/dichter Moment",
+    "hashtags": [
+     "#clips",
+     "#twitch"
+    ],
+    "tiktok": "",
+    "shorts": "",
+    "reels": "",
+    "youtube": "",
+    "hook_text": "",
+    "keywords": [],
+    "by": null
+   },
+   "start": 18.42,
+   "end": 30.23,
+   "duration": 9.8,
+   "rank": 1
+  },
+  {
+   "id": "c02",
+   "cand": "k02",
+   "files": {
+    "916": "c02_916.mp4",
+    "11": "c02_11.mp4"
+   },
+   "thumb": "c02.jpg",
+   "proxy": "c02_proxy.mp4",
+   "src": "c02_src.mp4",
+   "layout": "gaming",
+   "edl": "edl_v1.json",
+   "versions": [
+    {
+     "v": 1,
+     "files": {
+      "916": "c02_916.mp4",
+      "11": "c02_11.mp4"
+     },
+     "thumb": "c02.jpg",
+     "note": "Automatisch erstellt",
+     "at": 1796167710
+    }
+   ],
+   "qa": {
+    "checks": [
+     {
+      "id": "format",
+      "ok": true,
+      "info": "1080x1920"
+     },
+     {
+      "id": "length",
+      "ok": false,
+      "info": "1.6s"
+     },
+     {
+      "id": "sentence_start",
+      "ok": true,
+      "info": "You"
+     },
+     {
+      "id": "sentence_end",
+      "ok": true,
+      "info": "Alright."
+     },
+     {
+      "id": "black",
+      "ok": true,
+      "info": "0.0s schwarz"
+     },
+     {
+      "id": "pauses",
+      "ok": true,
+      "info": "0.0s Stille"
+     },
+     {
+      "id": "audio",
+      "ok": true,
+      "info": "-16.1 LUFS"
+     },
+     {
+      "id": "captions",
+      "ok": true,
+      "info": "3 Wörter"
+     },
+     {
+      "id": "duplicate",
+      "ok": true,
+      "info": "10% Überschneidung"
+     }
+    ],
+    "passed": false,
+    "round": 1,
+    "revised": false,
+    "duration": 1.6,
+    "ai_ok": null,
+    "verdict": "Automatische Prüfung (ohne KI)",
+    "issues": [],
+    "by": null
+   },
+   "score": 44,
+   "rankScore": 36,
+   "title": "Moment bei 0:03",
+   "category": "reaktion",
+   "content": {
+    "title": "Moment bei 0:03",
+    "description": "Lauter/dichter Moment",
+    "hashtags": [
+     "#clips",
+     "#twitch"
+    ],
+    "tiktok": "",
+    "shorts": "",
+    "reels": "",
+    "youtube": "",
+    "hook_text": "",
+    "keywords": [],
+    "by": null
+   },
+   "start": 11.58,
+   "end": 19.2,
+   "duration": 1.6,
+   "rank": 2
+  }
+ ]
+}

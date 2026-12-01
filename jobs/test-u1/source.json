@@ -1,0 +1,15 @@
+{
+ "kind": "twitch_clip",
+ "url": "https://www.twitch.tv/shroud/clip/ZealousAgreeablePoultryHeyGuys-IOxAVg64-JTLdcyR",
+ "title": "Putaaaaaaaaaa",
+ "channel": "cooloutsidertv",
+ "duration": 30.0,
+ "thumb": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/5d667201-c26a-461c-98a8-55e6f66495da/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+ "extractor": "TwitchClips",
+ "range": [
+  0.0,
+  30.0
+ ],
+ "full": true,
+ "offset": 0.0
+}

@@ -1,0 +1,56 @@
+{
+ "v": 1,
+ "clip": "c02",
+ "cand": "k02",
+ "version": 1,
+ "base": null,
+ "note": "Automatisch erstellt",
+ "window": {
+  "start": 3.58,
+  "end": 27.2
+ },
+ "offset": 0.0,
+ "segments": [
+  [
+   11.58,
+   12.39
+  ],
+  [
+   18.42,
+   19.2
+  ]
+ ],
+ "layout": "auto",
+ "formats": [
+  "916",
+  "11"
+ ],
+ "captions": {
+  "on": true,
+  "color": "FF2A2A",
+  "keycolor": "FFD400",
+  "size": 82,
+  "pos": "auto",
+  "keywords": [],
+  "fix": {},
+  "edits": {}
+ },
+ "texts": [],
+ "zooms": [],
+ "audio": {
+  "gain": 0
+ },
+ "title": "Moment bei 0:03",
+ "layout_used": "gaming",
+ "cam": [
+  88,
+  626,
+  248,
+  146
+ ],
+ "src_size": [
+  1920,
+  1080
+ ],
+ "track": []
+}
