@@ -6,6 +6,8 @@
   var q = new URLSearchParams(location.search), gid = q.get('id');
   var G = null, R = null, ci = null, dosProps = null, frames = 0, startedAt = 0, stopPad = null, overlayOn = true, paused = false, startOk = false;
   var T = window.RRP_TEST = { events: [] };
+  // Manche WebKit-Varianten haben kein MediaRecorder – EmulatorJS bricht sonst beim Start ab (nur Bildschirmaufnahme betroffen)
+  if (typeof window.MediaRecorder === 'undefined') { window.MediaRecorder = function () { throw new Error('Bildschirmaufnahme nicht verfügbar'); }; window.MediaRecorder.isTypeSupported = function () { return false; }; }
   function ev(e) { T.events.push(e); }
   function msg(t, s, p) { $('msg').style.display = 'flex'; $('msgT').textContent = t; $('msgS').textContent = s || ''; if (p != null) $('prog').style.width = Math.round(p * 100) + '%'; }
   function fail(t, s) { msg('⚠ ' + t, s || ''); $('prog').style.background = '#ff4d5e'; ev('fail:' + t); record({ startOk: false, error: t + (s ? ' – ' + s : '') }); }
@@ -50,7 +52,13 @@
     var rom, sys;
     if (G.builtin) {
       sys = G.builtin.core; msg('Lade ' + G.title + ' …', 'Beim ersten Mal ca. 10 MB, danach offline aus dem Speicher', 0.3);
-      try { var res = await fetch(G.builtin.url); if (!res.ok) throw new Error('HTTP ' + res.status); rom = new File([await res.blob()], G.builtin.url.split('/').pop()); }
+      try {
+        var res = await fetch(G.builtin.url); if (!res.ok) throw new Error('HTTP ' + res.status);
+        var zb = await res.blob(); msg('Entpacke ' + G.title + ' …', '', 0.5);
+        var ents = await RRP.Zip.list(zb), wad = ents.filter(function (x) { return /\.wad$/i.test(x.name); })[0];
+        if (!wad) throw new Error('Keine WAD-Datei im Paket');
+        rom = new File([await RRP.Zip.extract(zb, wad)], wad.safe.split('/').pop().toLowerCase());
+      }
       catch (e) { return fail('Spiel konnte nicht geladen werden', 'Beim ersten Start wird Internet gebraucht. (' + e.message + ')'); }
     }
     else {
@@ -68,7 +76,7 @@
     // Touch-Geräte (iPad): Start per Fingertipp – entsperrt den Ton (iOS) und aktiviert das virtuelle Gamepad
     window.EJS_startOnLoaded = !touchDev; window.EJS_volume = 0.6; window.EJS_backgroundColor = '#000';
     window.EJS_defaultOptions = { 'save-state-location': 'browser' };
-    window.EJS_onGameStart = function () { ev('ejs-start'); hideMsg(); if (touchDev) [300, 1200].forEach(function (ms) { setTimeout(function () { try { var E = EJS_emulator; E.touch = true; if (E.toggleVirtualGamepad) E.toggleVirtualGamepad(true); else if (E.virtualGamepad) E.virtualGamepad.style.display = ''; ev('vgamepad'); } catch (e) { } }, ms); }); };
+    window.EJS_onGameStart = function () { ev('ejs-start'); hideMsg(); setTimeout(function () { if (!startOk) startDetected('start'); }, 6000); if (touchDev) [300, 1200].forEach(function (ms) { setTimeout(function () { try { var E = EJS_emulator; E.touch = true; if (E.toggleVirtualGamepad) E.toggleVirtualGamepad(true); else if (E.virtualGamepad) E.virtualGamepad.style.display = ''; ev('vgamepad'); } catch (e) { } }, ms); }); };
     window.EJS_onSaveState = function (d) { storeSave('state', d.state, d.screenshot).then(function () { toast('Spielstand im Tresor gespeichert'); }); };
     window.EJS_onLoadState = function () { loadLatest(); };
     $('save').style.display = $('load').style.display = '';

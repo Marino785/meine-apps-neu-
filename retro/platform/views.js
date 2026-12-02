@@ -4,7 +4,7 @@
   'use strict';
   var App = global.App, RRP = global.RRP, esc = App.esc;
   var S = RRP.state, ST = RRP.STATUS;
-  var VERSION = '2026-12-02-4';
+  var VERSION = '2026-12-02-5';
   RRP.APP_VERSION = VERSION;
 
   /* ---------- Funktionsstatus (ehrlich, nach Tests gepflegt) ---------- */
@@ -34,24 +34,32 @@
 
   /* ---------- Navigation ---------- */
   var GROUPS = [
-    ['Gaming-Plattform', [['dashboard', '◈', 'Dashboard'], ['games', '🎮', 'My Games'], ['emu', '👾', 'Retro Gaming'], ['pc', '🖥', 'PC Gaming'], ['import', '💿', 'CD Import'],
-      ['compat', '✅', 'Compatibility Center'], ['runtimes', '⚙', 'Local Runtime Manager'], ['saves', '💾', 'Save Games'], ['controls', '🕹', 'Touch Controller Studio'],
-      ['storage', '🗄', 'Storage Manager'], ['offline', '📴', 'Offline Center']]],
-    ['Spieleentwicklung', [['play', '▶', 'Eigene Spiele spielen'], ['studio', '✦', 'AI Game Studio'], ['create', '✚', 'Create'], ['engine', '🛠', 'Game Engine'], ['asset-studio', '🎨', 'AI Asset Studio'],
-      ['library', '▤', 'Projekt-Bibliothek'], ['projects', '◧', 'My Projects'], ['retro', '🔬', 'Datei-Analyzer'], ['assistant', '💬', 'AI Assistant'], ['agents', '🤖', 'Agent Center'], ['legal', '⚖', 'Legal Center']]],
-    ['System', [['einstellungen', '⚙︎', 'Settings']]]
+    ['Spielen', [['dashboard', '🏠', 'Start'], ['games', '🎮', 'Meine Spiele'], ['import', '＋', 'Spiel hinzufügen']], true],
+    ['Mehr', [['pc', '🖥', 'PC-Spiele'], ['emu', '👾', 'Retro-Konsolen'], ['saves', '💾', 'Spielstände'], ['controls', '🕹', 'Touch-Steuerung'], ['compat', '✅', 'Was läuft? (Kompatibilität)'],
+      ['runtimes', '⚙', 'Emulatoren'], ['storage', '🗄', 'Speicher & Backup'], ['offline', '📴', 'Offline'], ['einstellungen', '⚙︎', 'Einstellungen']], true],
+    ['Spiele selbst bauen', [['devdash', '◈', 'Übersicht'], ['studio', '✦', 'KI-Spielestudio'], ['play', '▶', 'Eigene Spiele spielen'], ['create', '✚', 'Neues Projekt'], ['engine', '🛠', 'Game Engine'], ['asset-studio', '🎨', 'Grafik & Sound'],
+      ['library', '▤', 'Vorlagen'], ['projects', '◧', 'Meine Projekte'], ['retro', '🔬', 'Datei-Analyse'], ['assistant', '💬', 'KI-Assistent'], ['agents', '🤖', 'KI-Agenten'], ['legal', '⚖', 'Rechtliches']], false]
   ];
   function patchNav() {
     var nav = App.$('#nav'); if (!nav) return;
-    nav.innerHTML = GROUPS.map(function (g) {
-      return '<div class="grp">' + esc(g[0]) + '</div>' + g[1].map(function (n) { return '<a href="#' + n[0] + '" data-nav="' + n[0] + '"><span class="i">' + n[1] + '</span>' + esc(n[2]) + '</a>'; }).join('');
+    var openDev = GROUPS[2][1].some(function (n) { return n[0] === App.state.view; });
+    nav.innerHTML = GROUPS.map(function (g, gi) {
+      var items = g[1].map(function (n) { return '<a href="#' + n[0] + '" data-nav="' + n[0] + '"><span class="i">' + n[1] + '</span>' + esc(n[2]) + '</a>'; }).join('');
+      return g[2] ? '<div class="grp">' + esc(g[0]) + '</div>' + items : '<details class="navdev"' + (openDev ? ' open' : '') + '><summary class="grp" style="cursor:pointer">' + esc(g[0]) + ' ▾</summary>' + items + '</details>';
     }).join('');
     var tabs = App.$('#tabs');
-    if (tabs) tabs.innerHTML = [['dashboard', '◈', 'Start'], ['games', '🎮', 'Spiele'], ['import', '💿', 'Import'], ['studio', '✦', 'Studio'], ['__more', '☰', 'Mehr']].map(function (t) {
+    if (tabs) tabs.innerHTML = [['dashboard', '🏠', 'Start'], ['games', '🎮', 'Spiele'], ['import', '＋', 'Hinzufügen'], ['__more', '☰', 'Mehr']].map(function (t) {
       return '<a href="' + (t[0] === '__more' ? '#" data-more="1' : '#' + t[0]) + '" data-nav="' + t[0] + '"><span class="i">' + t[1] + '</span>' + t[2] + '</a>';
     }).join('');
     App.refreshChrome && App.refreshChrome();
   }
+  // Technische Status-Chips (KI-Schlüssel, Speicherort) nur im Bereich „Spiele selbst bauen“ zeigen
+  var origChrome = App.refreshChrome;
+  App.refreshChrome = function () {
+    origChrome.apply(App, arguments);
+    var dev = GROUPS[2][1].some(function (n) { return n[0] === App.state.view; });
+    ['#topStatus', '#deskStatus'].forEach(function (id) { var el = App.$(id); if (el) el.style.display = dev ? '' : 'none'; });
+  };
   var origBoot = App.boot;
   ['games','emu','pc','import','compat','runtimes','saves','controls','storage','offline'].forEach(function (v) { App.live[v] = true; });
   App.boot = async function () {
@@ -62,7 +70,7 @@
   };
 
   /* ---------- Helfer ---------- */
-  function badge(s) { var x = ST[s] || ST.E; return '<span class="st-badge st-' + x[0] + '" title="' + esc(x[1]) + '">' + x[0] + ' · ' + esc(x[1]) + '</span>'; }
+  function badge(s, tech) { var x = ST[s] || ST.E; return '<span class="st-badge st-' + x[0] + '" title="Status ' + x[0] + ': ' + esc(x[1]) + '">' + (tech ? x[0] + ' · ' + esc(x[1]) : esc(x[3] || x[1])) + '</span>'; }
   RRP.badge = badge;
   function lv(l) { return '<span class="lv ' + esc(String(l || '').replace(/\s+/g, '-')) + '">' + esc(l || '–') + '</span>'; }
   function hdr(t, p, right) { return '<div class="hdr"><div><h1>' + t + '</h1><p>' + p + '</p></div><span class="sp"></span>' + (right || '') + '</div>'; }
@@ -70,10 +78,10 @@
   function kindIcon(g) { return g.cover ? '' : ({ retro: '👾', dos: '💾', pc: '🖥', vm: '💻', modern: '🎮', ipad: '📱' }[g.kind] || '❔'); }
   function gameCard(g) {
     return '<div class="gcard" tabindex="0" data-act="openGame" data-id="' + g.id + '">' +
-      (g.runtime ? '<button class="play" data-act="playGame" data-id="' + g.id + '">▶ Spielen</button>' : '') +
+      (g.runtime ? '<button class="play" data-act="playGame" data-id="' + g.id + '">▶ ' + (g.kind === 'vm' ? 'Starten' : 'Spielen') + '</button>' : '') +
       '<button class="fav" data-act="favGame" data-id="' + g.id + '" title="Favorit">' + (g.fav ? '★' : '☆') + '</button>' +
       '<div class="art">' + (g.cover ? '<img src="' + esc(g.cover) + '" alt="">' : kindIcon(g)) + '<div class="ttl">' + esc(g.title) + '</div></div>' +
-      '<div class="meta"><span class="xs mut">' + esc(g.platform) + (g.year ? ' · ' + esc(g.year) : '') + '</span>' + badge(g.compat) + '</div></div>';
+      '<div class="meta">' + badge(g.compat) + '<span class="xs mut">' + esc(g.builtin ? 'PC-Spiel · gratis' : ({ retro: 'Konsole', dos: 'DOS-PC-Spiel', pc: 'Windows-PC-Spiel', vm: 'Windows-PC', modern: 'Konsole' }[g.kind] || g.platform)) + '</span></div></div>';
   }
   function gamesOf(kinds) { return S.games.filter(function (g) { return kinds.indexOf(g.kind) >= 0; }); }
   function download(name, blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
@@ -82,14 +90,25 @@
 function freeHTML() {
     var fr = S.games.filter(function (g) { return g.builtin; });
     if (!fr.length) return '';
-    return '<div class="card mb" style="border-color:rgba(61,220,132,.45)"><div class="row mb"><h3>⚡ Sofort spielbar – PC-Spiele ohne CD</h3><span class="sp"></span><span class="chip ok">frei & legal</span></div>' +
-      '<p class="sm mut">Komplette PC-Spiele mit freien Inhalten, fest in der App. Beim ersten Start wird das Spiel geladen (ca. 10 MB), danach läuft es auch offline. Steuerung: Touch-Stick links, Tasten rechts – oder ein Bluetooth-Controller.</p>' +
-      '<div class="gcards">' + fr.map(gameCard).join('') + '</div></div>';
+    return '<h2 class="sec">⚡ Sofort spielbar <span class="chip ok" style="vertical-align:middle">gratis</span></h2><p class="sm mut" style="margin:-4px 0 12px">Komplette PC-Spiele, schon in der App. Antippen → „Start“. Beim ersten Mal ca. 10 MB laden, danach auch offline.</p>' +
+      '<div class="gcards mb">' + fr.map(gameCard).join('') + '</div>';
   }
   RRP.freeHTML = freeHTML;
   /* ======================= Dashboard (Plattform-Teil vor dem bestehenden Dashboard) ======================= */
   var oldDash = App.views.dashboard;
+  App.views.devdash = oldDash; App.live.devdash = true;
   App.views.dashboard = function () {
+    var h = '<div class="hero"><h1>Was möchtest du spielen?</h1><p class="mut" style="margin:0">Alles läuft direkt auf deinem iPad – ohne Streaming, auch ohne Internet.</p></div>';
+    if (!S.ready) return h + notReady();
+    var recent = S.games.filter(function (x) { return x.lastPlayed; }).sort(function (a, b) { return b.lastPlayed - a.lastPlayed; }).slice(0, 6);
+    if (recent.length) h += '<h2 class="sec">Weiterspielen</h2><div class="gcards mb">' + recent.map(gameCard).join('') + '</div>';
+    h += freeHTML();
+    var own = S.games.filter(function (x) { return !x.builtin && x.kind !== 'vm'; }).sort(function (a, b) { return b.imported - a.imported; });
+    h += '<h2 class="sec">Deine eigenen Spiele</h2>' + (own.length ? '<div class="gcards mb">' + own.slice(0, 6).map(gameCard).join('') + '</div>' + (own.length > 6 ? '<button class="btn" data-act="go" data-v="games">Alle ' + own.length + ' Spiele</button>' : '') :
+      '<div class="card mb"><p style="margin-top:0">Du kannst eigene Spiele hinzufügen: DOS-Spiele, Konsolen-Spiele (ROMs) oder CD-Abbilder (ISO) – aus der Dateien-App.</p><button class="btn pri" data-act="go" data-v="import">＋ Spiel hinzufügen</button></div>');
+    return h;
+  };
+  App.views.dashboardOld = function () {
     var h = '<div class="hero"><div class="row" style="align-items:flex-start;gap:16px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><div class="logo" style="font-size:10px">RETRO REVIVAL AI</div>' +
       '<h1 style="margin-top:8px">Ein iPad. Eine App. Deine Spielebibliothek.</h1><p class="mut">Lokal, offline, ohne Streaming. Spiele laufen nur, wenn eine echte lokale Laufzeit sie startet – alles andere wird ehrlich als nicht unterstützt markiert.</p></div>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="go" data-v="import">💿 Spiel importieren</button><button class="btn" data-act="go" data-v="games">🎮 Bibliothek</button></div></div></div>';
@@ -104,7 +123,8 @@ function freeHTML() {
     return h + '<h2 style="margin:22px 0 10px">Spieleentwicklung</h2>' + oldDash();
   };
   var oldDashMount = App.mounts.dashboard;
-  App.mounts.dashboard = function (el) {
+  App.mounts.devdash = oldDashMount;
+  App.mounts.dashboardOld = function (el) {
     oldDashMount && oldDashMount(el);
     RRP.storage.estimate().then(function (e) { var d = App.$('#dashStore'); if (d && e && e.quota) d.textContent = 'Speicher: ' + RRP.fmtSize(e.usage) + ' von ' + RRP.fmtSize(e.quota) + ' belegt'; });
   };
@@ -113,7 +133,7 @@ function freeHTML() {
   var F = { q: '', kind: 'all', st: 'all', sort: 'recent', fav: false };
   App.live.games = true;
   App.views.games = function () {
-    var h = hdr('My Games', 'Deine lokale Spielebibliothek – ohne Internet nutzbar', '<button class="btn pri" data-act="go" data-v="import">💿 Importieren</button>');
+    var h = hdr('Meine Spiele', 'Alle Spiele auf deinem iPad', '<button class="btn pri" data-act="go" data-v="import">＋ Spiel hinzufügen</button>');
     if (!S.ready || S.error) return h + notReady();
     var list = S.games.filter(function (g) {
       if (F.fav && !g.fav) return false; if (F.kind !== 'all' && g.kind !== F.kind) return false; if (F.st !== 'all' && g.compat !== F.st) return false;
@@ -286,12 +306,12 @@ function freeHTML() {
 
   /* ======================= CD Import ======================= */
   App.views.import = function () {
-    var h = hdr('CD & GAME IMPORT', 'Originalspiele aus der Dateien-App importieren – Originale bleiben unverändert');
+    var h = hdr('Spiel hinzufügen', 'Spieldateien aus der Dateien-App holen – deine Originale bleiben unverändert');
     if (!S.ready || S.error) return h + notReady();
     h += '<div class="grid g2"><div class="card hi"><h3>Dateien wählen</h3><p class="mut sm">Mehrere Dateien eines Spiels zusammen wählen (z. B. BIN + CUE, oder alle Dateien eines DOS-Spiels). Am einfachsten: das Spiel als ZIP packen.</p>' +
       '<label class="drop" id="drop" style="display:block;cursor:pointer;padding:34px;text-align:center;border:2px dashed #2a3142;border-radius:16px"><div style="font-size:42px">💿</div><b>Tippen zum Auswählen</b><div class="xs mut">ISO · BIN/CUE · IMG · ZIP · EXE · COM · DLL · CAB · INI · ROMs (NES, SNES, GB, GBC, GBA, MD, SMS, GG)</div>' +
       '<input type="file" id="impIn" multiple accept="' + esc(RRP.ACCEPT) + ',*/*" hidden></label>' +
-      '<div id="impProg" style="display:none" class="mt"><div class="prog"><i id="impBar" style="width:0"></i></div><div class="xs mut mt" id="impTxt"></div></div><div id="impRes" class="mt"></div></div>' +
+      '<div id="impProg" style="display:none" class="mt"><div class="prog"><i id="impBar" style="width:0"></i></div><div class="xs mut mt" id="impTxt"></div></div><div id="impRes" class="mt">' + (RRP._lastImport || '') + '</div></div>' +
       '<div class="card"><h3>So läuft der Import</h3><ol class="sm" style="padding-left:18px;margin:0">' +
       ['Dateien über die iPad-Dateien-App wählen', 'Speicherplatz prüfen (Quote, 200 MB Reserve)', 'Originale schreibgeschützt in den Tresor kopieren (OPFS) + Prüfsumme', 'Archive & CD-Images lesen (ZIP-Verzeichnis, ISO-9660-Baum)', 'Programme nur als Bytes analysieren – nichts wird ausgeführt', 'Plattform, Grafik, Sound, Eingabe bestimmen', 'Laufzeit wählen und iPad-Kompatibilität bewerten', 'Bericht + Importprotokoll speichern, Spiel in die Bibliothek'].map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +
       '<p class="xs mut mt">Kein Umgehen von Kopierschutz/DRM. 7Z/RAR werden erkannt, aber noch nicht entpackt – bitte als ZIP bereitstellen. Max. 4 GB pro Datei.</p></div></div>';
@@ -302,22 +322,23 @@ function freeHTML() {
     var inp = App.$('#impIn', el); if (!inp) return;
     inp.onchange = async function () {
       var files = Array.prototype.slice.call(inp.files); inp.value = ''; if (!files.length) return;
-      App.busy = true; App.$('#impProg').style.display = ''; App.$('#impRes').innerHTML = '';
+      App.busy = true; RRP._lastImport = ''; App.$('#impProg').style.display = ''; App.$('#impRes').innerHTML = '';
       try {
         var r = await RRP.importFiles(files, { onStep: function (t, p) { var b = App.$('#impBar'), x = App.$('#impTxt'); if (b) b.style.width = Math.round(Math.min(1, p) * 100) + '%'; if (x) x.textContent = t; } });
-        App.$('#impRes').innerHTML = '<div class="card" style="border-color:rgba(61,220,132,.4)"><b>✓ ' + esc(r.game.title) + '</b> importiert · ' + esc(r.game.platform) + '<div class="mt">' + badge(r.game.compat) + '</div>' +
+        RRP._lastImport = '<div class="card" style="border-color:rgba(61,220,132,.4)"><b>✓ ' + esc(r.game.title) + '</b> importiert · ' + esc(r.game.platform) + '<div class="mt">' + badge(r.game.compat) + '</div>' +
           (r.report.questions.length ? '<p class="sm mt">❓ Die App braucht noch eine Angabe von dir.</p>' : '') + (r.rejected.length ? '<p class="xs mut">Abgelehnt: ' + esc(r.rejected.join(', ')) + '</p>' : '') +
           '<div class="row mt" style="gap:8px"><button class="btn pri" data-act="openGame" data-id="' + r.game.id + '">Bericht öffnen</button>' + (r.game.runtime ? '<button class="btn" data-act="playGame" data-id="' + r.game.id + '">▶ Spielen</button>' : '') + '</div></div>';
+        App.$('#impRes').innerHTML = RRP._lastImport;
         App.toast('Import abgeschlossen');
-      } catch (e) { App.$('#impRes').innerHTML = '<div class="card" style="border-color:rgba(255,77,94,.5)"><b>Import fehlgeschlagen</b><p class="sm">' + esc(e.message) + '</p></div>'; }
-      finally { App.busy = false; App.$('#impProg').style.display = 'none'; }
+      } catch (e) { RRP._lastImport = '<div class="card" style="border-color:rgba(255,77,94,.5)"><b>Import fehlgeschlagen</b><p class="sm">' + esc((e && e.message) || String(e)) + '</p></div>'; App.$('#impRes').innerHTML = RRP._lastImport; }
+      finally { App.busy = false; var pr = App.$('#impProg'); if (pr) pr.style.display = 'none'; }
     };
   };
 
   /* ======================= Retro Gaming ======================= */
   App.live.emu = true;
   App.views.emu = function () {
-    var h = hdr('Retro Gaming', 'Klassische Konsolen und DOS – lokal emuliert, offline nach dem ersten Laden', '<button class="btn pri" data-act="go" data-v="import">＋ ROM / DOS-Spiel importieren</button>');
+    var h = hdr('Retro-Konsolen', 'NES, SNES, Game Boy, Mega Drive und DOS – direkt auf dem iPad', '<button class="btn pri" data-act="go" data-v="import">＋ ROM / DOS-Spiel importieren</button>');
     if (!S.ready || S.error) return h + notReady();
     var list = gamesOf(['retro', 'dos']);
     h += list.length ? '<div class="gcards mb">' + list.map(gameCard).join('') + '</div>' : '<div class="empty mb">Noch keine Konsolen- oder DOS-Spiele. Eigene ROM-Sicherungen oder DOS-Spiele importieren.</div>';
@@ -332,7 +353,7 @@ function freeHTML() {
   /* ======================= PC Gaming ======================= */
   App.live.pc = true;
   App.views.pc = function () {
-    var h = hdr('PC Gaming', 'Windows- und DOS-PC-Spiele: was auf dem iPad lokal wirklich geht');
+    var h = hdr('PC-Spiele', 'Was auf dem iPad wirklich läuft');
     if (!S.ready || S.error) return h + notReady();
     var list = gamesOf(['pc', 'dos']).filter(function (g) { return !g.builtin; });
     h += freeHTML();
@@ -369,9 +390,9 @@ function freeHTML() {
   ];
   RRP.MATRIX = MATRIX;
   App.views.compat = function () {
-    var h = hdr('Compatibility Center', 'Berichte, Status A–E und die technische Machbarkeit auf dem iPad Pro 12,9″ (A12Z)');
+    var h = hdr('Was läuft? (Kompatibilität)', 'Prüfberichte deiner Spiele und die Technik dahinter');
     if (!S.ready || S.error) return h + notReady();
-    h += '<div class="card mb"><h3>Status-Legende</h3><div class="row" style="gap:8px;flex-wrap:wrap">' + Object.keys(ST).map(badge).join('') + '</div><p class="xs mut mt">„A“ wird nur gesetzt, wenn ein Spiel auf diesem Gerät gestartet hat (automatische Bildprüfung) <b>und</b> du den Funktionstest bestätigt hast.</p></div>';
+    h += '<div class="card mb"><h3>Status-Legende</h3><div class="row" style="gap:8px;flex-wrap:wrap">' + Object.keys(ST).map(function (k) { return badge(k, true) + ' = ' + badge(k); }).join(' &nbsp; ') + '</div><p class="xs mut mt">„A“ wird nur gesetzt, wenn ein Spiel auf diesem Gerät gestartet hat (automatische Bildprüfung) <b>und</b> du den Funktionstest bestätigt hast.</p></div>';
     h += '<div class="card mb"><h3>Spieleberichte</h3>' + (S.games.length ? '<div class="list">' + S.games.map(function (g) { var R = S.reports[g.id]; return '<div class="li click" data-act="openGameR" data-id="' + g.id + '"><div class="thumb">' + (kindIcon(g) || '🖼') + '</div><div class="sp"><b>' + esc(g.title) + '</b><div class="xs mut">' + esc(g.platform) + ' · ' + (R ? 'Bericht ' + App.ago(R.at) : 'kein Bericht') + (g.test ? ' · Test ' + App.ago(g.test.at) : '') + '</div></div>' + badge(g.compat) + '</div>'; }).join('') + '</div>' : '<div class="empty">Noch keine Spiele.</div>') + '</div>';
     h += '<div class="card mb"><h3>Funktionsstatus der App</h3><div class="tw"><table class="matrix"><tr><th>Funktion</th><th>Entwickelt</th><th>Implementiert</th><th>Autom. getestet</th><th>Auf iPad getestet</th><th>Offline getestet</th><th>Nicht unterstützt</th></tr>' +
       RRP.FEATURES.map(function (f) { return '<tr><td>' + esc(f[0]) + '</td>' + f.slice(1).map(function (v, i) { return '<td class="' + (v ? (i === 5 ? 'n' : 'y') : '') + '">' + (v ? '●' : '–') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>' +
@@ -406,7 +427,7 @@ function freeHTML() {
     return '<div class="modtree">' + m.map(function (r) { return '<div class="row" style="gap:10px;flex-wrap:wrap"><span class="mono">' + esc(r[0]) + '</span>' + (r[1] ? '<span class="chip ' + r[2] + '">' + esc(r[1]) + '</span>' : '') + '</div>'; }).join('') + '</div>';
   }
   App.views.runtimes = function () {
-    var h = hdr('Local Runtime Manager', 'Laufzeitmodule, Versionen, Lizenzen, Offline-Status und Performance', '<button class="btn pri" data-act="cacheRuntimes">⬇ Alle Laufzeiten offline verfügbar machen</button>');
+    var h = hdr('Emulatoren', 'Die Programme, die deine Spiele ausführen – Versionen, Lizenzen, Offline-Status, Leistung', '<button class="btn pri" data-act="cacheRuntimes">⬇ Alle Laufzeiten offline verfügbar machen</button>');
     h += '<div class="card mb"><h3>Module</h3>' + runtimeTreeHTML() + '</div>';
     h += '<div class="card mb"><h3>Gebündelte Laufzeiten</h3><div class="tw"><table><tr><th>Laufzeit</th><th>Lizenz</th><th>Status</th><th>Größe</th><th>Offline</th></tr>' + RUNTIMES.map(function (r) {
       return '<tr><td>' + esc(r.name) + (r.src ? ' <a class="xs" href="' + r.src + '" target="_blank" rel="noopener">Quelle</a>' : '') + '</td><td class="xs">' + esc(r.license) + '</td><td class="xs">' + esc(r.status) + '</td><td id="rs_' + r.id + '" class="xs">…</td><td id="rc_' + r.id + '" class="xs">…</td></tr>';
@@ -453,7 +474,7 @@ function freeHTML() {
     }).join('') + '</table></div>';
   }
   App.views.saves = function () {
-    var h = hdr('Save Games', 'Spielstände lokal im Tresor – exportieren, importieren, löschen', '<label class="btn">⬆ Spielstand importieren<input type="file" id="svIn" hidden></label>');
+    var h = hdr('Spielstände', 'Gespeicherte Spielstände sichern, exportieren, löschen', '<label class="btn">⬆ Spielstand importieren<input type="file" id="svIn" hidden></label>');
     if (!S.ready || S.error) return h + notReady();
     return h + '<div class="card"><div id="svList"><div class="empty"><span class="spin"></span></div></div><p class="xs mut mt">Konsolen: Save States aus dem EmulatorJS-Menü oder 💾 im Spiel. DOS: Änderungen am Laufwerk C: (Spielstände, Installationen) werden beim Verlassen/Speichern gesichert und beim nächsten Start wieder eingespielt (max. 5 Stände pro Spiel).</p></div>';
   };
@@ -478,7 +499,7 @@ function freeHTML() {
   /* ======================= Touch Controller Studio ======================= */
   var CS = { id: null, sel: null };
   App.views.controls = function () {
-    var h = hdr('Touch Controller Studio', 'Virtuelle Tasten frei platzieren und belegen – pro Spiel ein Profil', '<button class="btn" data-act="newProfile">＋ Neues Profil</button>');
+    var h = hdr('Touch-Steuerung', 'Bildschirm-Tasten verschieben und belegen – pro Spiel ein Profil', '<button class="btn" data-act="newProfile">＋ Neues Profil</button>');
     if (!S.ready || S.error) return h + notReady();
     var p = RRP.Controls.get(CS.id) || S.profiles[0]; if (!p) return h + '<div class="empty">Keine Profile.</div>'; CS.id = p.id;
     var b = (p.buttons || []).filter(function (x) { return x.id === CS.sel; })[0];
@@ -508,7 +529,7 @@ function freeHTML() {
 
   /* ======================= Storage Manager ======================= */
   App.views.storage = function () {
-    var h = hdr('Storage Manager', 'Speicherquote, Persistenz, Integrität, Bereinigung, Backup', '<button class="btn" data-act="backupExport">⬇ Backup exportieren</button><label class="btn">⬆ Backup wiederherstellen<input type="file" id="bkIn" accept=".json,application/json" hidden></label>');
+    var h = hdr('Speicher & Backup', 'Wie viel Platz belegt ist, Sicherung und Aufräumen', '<button class="btn" data-act="backupExport">⬇ Backup exportieren</button><label class="btn">⬆ Backup wiederherstellen<input type="file" id="bkIn" accept=".json,application/json" hidden></label>');
     if (!S.ready || S.error) return h + notReady();
     h += '<div class="grid g2 mb"><div class="card"><h3>Speicher</h3><div id="stQuota"><span class="spin"></span></div></div><div class="card"><h3>Schutz vor Löschung</h3><div id="stPersist"><span class="spin"></span></div><p class="xs mut mt">Als Home-Bildschirm-App gilt Safaris 7-Tage-Löschregel nicht. Persistenter Speicher wird zusätzlich angefragt.</p></div></div>';
     h += '<div class="card mb"><div class="row mb"><h3>Spiele im Tresor</h3><span class="sp"></span><button class="btn sm" data-act="verifyAll">🔍 Alle Dateien prüfen</button></div><div class="tw"><table><tr><th>Spiel</th><th>Größe</th><th>Spielstände</th><th>Integrität</th></tr>' +
@@ -554,7 +575,7 @@ function freeHTML() {
   /* ======================= Offline Center ======================= */
   App.views.offline = function () {
     var on = navigator.onLine;
-    var h = hdr('Offline Center', 'Was ohne Internet läuft – und was nicht', '<span class="chip ' + (on ? 'ok' : 'warn') + '"><span class="dot"></span>' + (on ? 'Online' : 'Offline') + '</span>');
+    var h = hdr('Offline', 'Was ohne Internet läuft – und was nicht', '<span class="chip ' + (on ? 'ok' : 'warn') + '"><span class="dot"></span>' + (on ? 'Online' : 'Offline') + '</span>');
     h += '<div class="grid g2 mb"><div class="card" style="border-color:rgba(61,220,132,.35)"><h3>🟢 LOKAL (ohne Internet)</h3><ul class="sm">' + ['Oberfläche (App-Shell, Service Worker)', 'Spielebibliothek, Berichte, Notizen, Cover', 'Lokale Spielstände', 'Kompatible lokale Laufzeiten (DOS, Konsolen) – nach einmaligem Laden', 'Offline-Spiele aus dem Tresor', 'Einstellungen, Steuerungsprofile', 'Import, Analyse, Storage Manager, Backup'].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' +
       '<div class="card" style="border-color:rgba(249,200,14,.35)"><h3>🟡 ONLINE (nur bei Bedarf)</h3><ul class="sm">' + ['Externe KI-Anfragen (eigener Schlüssel, optional)', 'Neue Metadaten-Vorschläge', 'App-Updates', 'Externe Recherche, Links zu Quellen', 'Erstes Laden der Laufzeiten'].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><p class="xs mut">Die App braucht beim Start keine Verbindung zu einem KI-Anbieter und ist ohne KI vollständig bedienbar.</p></div></div>';
     h += '<div class="card mb"><h3>Status</h3><div class="kv" id="offKv"><div>Prüfe …</div><div></div></div><div class="row mt" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="cacheRuntimes">⬇ Laufzeiten offline verfügbar machen</button><button class="btn" data-act="checkUpdate">↻ Nach Update suchen</button></div></div>';

@@ -46,7 +46,7 @@
         var t = d.transaction(store, mode), os = t.objectStore(store), out;
         try { out = fn(os); } catch (e) { rej(e); return; }
         t.oncomplete = function () { res(typeof IDBRequest !== 'undefined' && out instanceof IDBRequest ? out.result : out); };
-        t.onerror = function () { rej(t.error); }; t.onabort = function () { rej(t.error || new Error('Abgebrochen (Speicher voll?)')); };
+        t.onerror = function () { rej(t.error || new Error('Speicherfehler (privates Surfen oder Speicher voll?)')); }; t.onabort = function () { rej(t.error || new Error('Speichern abgebrochen (privates Surfen oder Speicher voll?)')); };
       });
     });
   }
@@ -231,17 +231,19 @@
 
   /* ================= Freie PC-Spiele (fest eingebaut, ohne CD) ================= */
   RRP.FREE = [
-    { id: 'free_freedoom1', title: 'Freedoom: Phase 1', url: 'free/freedoom/freedoom1.zip', core: 'prboom', size: 10247713, year: '2024 (v0.13)', developer: 'Freedoom-Projekt', publisher: 'frei (BSD-Lizenz)', genre: 'Ego-Shooter',
+    { id: 'free_freedoom1', title: 'Freedoom: Phase 1', cover: 'free/freedoom/cover1.jpg', url: 'free/freedoom/freedoom1.zip', core: 'prboom', size: 10247713, year: '2024 (v0.13)', developer: 'Freedoom-Projekt', publisher: 'frei (BSD-Lizenz)', genre: 'Ego-Shooter',
       notes: 'Komplettes Ego-Shooter-Spiel auf der Doom-Engine (PC, 1993) mit freien Inhalten. 4 Episoden. Engine: PrBoom (GPL). Inhalte: Freedoom (BSD-Lizenz).' },
-    { id: 'free_freedoom2', title: 'Freedoom: Phase 2', url: 'free/freedoom/freedoom2.zip', core: 'prboom', size: 10867268, year: '2024 (v0.13)', developer: 'Freedoom-Projekt', publisher: 'frei (BSD-Lizenz)', genre: 'Ego-Shooter',
+    { id: 'free_freedoom2', title: 'Freedoom: Phase 2', cover: 'free/freedoom/cover2.jpg', url: 'free/freedoom/freedoom2.zip', core: 'prboom', size: 10867268, year: '2024 (v0.13)', developer: 'Freedoom-Projekt', publisher: 'frei (BSD-Lizenz)', genre: 'Ego-Shooter',
       notes: 'Zweiter Teil: 32 Level, Doom-II-kompatibel, mit doppelläufiger Schrotflinte. Engine: PrBoom (GPL). Inhalte: Freedoom (BSD-Lizenz).' }
   ];
   RRP.ensureFree = async function () {
     var removed = []; try { removed = JSON.parse(localStorage.getItem('rra:freeRemoved') || '[]'); } catch (e) { }
     for (var i = 0; i < RRP.FREE.length; i++) {
-      var f = RRP.FREE[i]; if (RRP.game(f.id) || removed.indexOf(f.id) >= 0) continue;
+      var f = RRP.FREE[i], ex = RRP.game(f.id);
+      if (ex) { if (!ex.cover && f.cover) { ex.cover = f.cover; await RRP.saveGame(ex); } continue; }
+      if (removed.indexOf(f.id) >= 0) continue;
       var g = { id: f.id, kind: 'pc', builtin: { url: f.url, core: f.core }, title: f.title, platform: 'PC (Doom-Engine, freie Version)', created: Date.now(), imported: Date.now(), updated: Date.now(), size: f.size, format: 'WAD (ZIP)',
-        install: 'Fest eingebaut – keine CD nötig', compat: 'E', runtime: 'emulatorjs:' + f.core, fav: false, notes: f.notes, year: f.year, developer: f.developer, publisher: f.publisher, genre: f.genre, cover: null, lastPlayed: null, playCount: 0, metaSource: 'mitgeliefert' };
+        install: 'Fest eingebaut – keine CD nötig', compat: 'E', runtime: 'emulatorjs:' + f.core, fav: false, notes: f.notes, year: f.year, developer: f.developer, publisher: f.publisher, genre: f.genre, cover: f.cover || null, lastPlayed: null, playCount: 0, metaSource: 'mitgeliefert' };
       await RRP.saveGame(g);
     }
   };
@@ -405,9 +407,10 @@
         L('Original gesichert (schreibgeschützt): ' + rec.name + ' · ' + RRP.fmtSize(rec.size) + ' · ' + rec.hash.algo + ' ' + rec.hash.value.slice(0, 16) + '… · Speicher: ' + (rec.storage === 'opfs' ? 'OPFS' : 'IndexedDB'), 'ok');
       }
     } catch (e) {
+      e = e || new Error('Unbekannter Speicherfehler');
       L('Import abgebrochen: ' + e.message, 'error');
       await RRP.deleteGame(gid);
-      throw new Error('Import abgebrochen: ' + e.message + (/quota/i.test(e.name + e.message) ? ' – Speicher voll.' : ''));
+      throw new Error('Import abgebrochen: ' + e.message + (/quota/i.test(e.name + e.message) ? ' – Speicher voll.' : '') + (RRP.opfs.supported ? '' : ' Tipp: Die App über Safari → Teilen → Zum Home-Bildschirm installieren und nicht im privaten Modus nutzen.'));
     }
     g.install = 'Importiert (Original gesichert)';
     g.importLog = log; await RRP.saveGame(g);
@@ -421,8 +424,8 @@
   /* ================= Kompatibilitäts-Agent ================= */
   var Agent = RRP.Agent = {};
   RRP.STATUS = {
-    A: ['A', 'Vollständig lokal spielbar', 'ok'], B: ['B', 'Teilweise kompatibel', 'warn'], C: ['C', 'Kompatibel nach Konfiguration', 'info'],
-    D: ['D', 'Technisch nicht unterstützt', 'bad'], E: ['E', 'Noch nicht getestet', 'gray']
+    A: ['A', 'Vollständig lokal spielbar', 'ok', '✓ Spielbar'], B: ['B', 'Teilweise kompatibel', 'warn', 'Läuft mit Fehlern'], C: ['C', 'Kompatibel nach Konfiguration', 'info', 'Einrichtung nötig'],
+    D: ['D', 'Technisch nicht unterstützt', 'bad', 'Läuft nicht auf dem iPad'], E: ['E', 'Noch nicht getestet', 'gray', 'Noch nicht ausprobiert']
   };
   // Nachweis-Stufen: getestet > analysiert (aus Bytes gelesen) > dokumentiert (Herstellerangaben/Quellen) > vermutet
   function S0(g) { return RRP.state.reports[g.id] || null; }

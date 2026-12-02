@@ -36,3 +36,9 @@
 .meter{height:10px;border-radius:5px;background:#1a1f2c;overflow:hidden}.meter>i{display:block;height:100%;background:linear-gradient(90deg,var(--pl-cy),var(--pl-vi))}
 .modtree{font:13px/1.9 ui-monospace,monospace}
 .nav .grp{font:600 10px ui-monospace,monospace;letter-spacing:1px;color:#5b6478;padding:12px 12px 4px;text-transform:uppercase}
+
+h2.sec{font-size:20px;margin:22px 0 12px}
+.navdev summary{list-style:none}.navdev summary::-webkit-details-marker{display:none}
+.gcard .meta .st-badge{align-self:flex-start;font-family:"Space Grotesk",system-ui;font-size:12px}
+.gcard .play{font-size:15px;padding:8px 14px}
+.hero h1{font-size:30px;margin-bottom:6px}
