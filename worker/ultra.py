@@ -92,6 +92,23 @@ class LLM:
                 m = c[0] if c else m
         except Exception as e: log(f'Modellliste {p}:', e)
         self.models[p] = m; return m
+    def candidates(self, p):
+        """Reihenfolge der Modelle: konfiguriert/auto zuerst, dann schnellere Ausweichmodelle."""
+        if p in getattr(self, '_cands', {}): return self._cands[p]
+        self._cands = getattr(self, '_cands', {})
+        first = self.model(p); out = [first]
+        try:
+            ids = [x['id'].replace('models/', '') for x in self._req(p, '/models', timeout=30).get('data', [])]
+        except Exception: ids = []
+        if p == 'gemini':
+            pref = ['gemini-flash-latest', 'gemini-flash-lite-latest']
+            nums = sorted([i for i in ids if re.match(r'^gemini-[\d.]+-flash(-lite)?$', i)], key=lambda i: (-float(re.findall(r'[\d.]+', i)[0]), 'lite' in i))
+            for m in pref + nums:
+                if (m in ids or not ids and m in pref) and m not in out: out.append(m)
+        else:
+            for m in [i for i in ids if i.startswith('grok-') and not re.search(r'imag|tts|voice|embed|vision', i)]:
+                if m not in out: out.append(m)
+        self._cands[p] = out[:4]; return self._cands[p]
     def spent(self):
         return sum(v.get('calls', 0) for v in self.usage.values()), sum(v.get('in', 0) + v.get('out', 0) for v in self.usage.values())
     def ask(self, task, prompt, images=None, exclude=None, temperature=0.4, max_tokens=None):
@@ -103,27 +120,30 @@ class LLM:
             event('budget', f'Budget erreicht ({calls} Aufrufe, {toks} Tokens) – {task} übersprungen'); return None, None
         for p in order:
             content = prompt if not images else [{'type': 'text', 'text': prompt}] + [{'type': 'image_url', 'image_url': {'url': u}} for u in images]
-            body = {'model': self.model(p), 'messages': [{'role': 'user', 'content': content}], 'temperature': temperature, 'response_format': {'type': 'json_object'}}
-            if max_tokens: body['max_tokens'] = max_tokens
-            for attempt in range(3):
-                t0 = time.time()
-                try:
-                    r = self._req(p, '/chat/completions', body)
-                    u = r.get('usage') or {}; rec = self.usage.setdefault(p, {'calls': 0, 'in': 0, 'out': 0, 'errors': 0})
-                    rec['calls'] += 1; rec['in'] += int(u.get('prompt_tokens') or 0); rec['out'] += int(u.get('completion_tokens') or 0)
-                    txt = r['choices'][0]['message'].get('content') or ''
-                    obj = parse_json(txt)
-                    self._log(task, p, t0, True); return obj, p
-                except urllib.error.HTTPError as e:
-                    msg = e.read().decode(errors='ignore')[:300]; self._err(p, task, t0, f'{e.code} {msg}')
-                    if e.code == 400 and 'response_format' in body: body.pop('response_format'); continue
-                    if e.code == 400 and images: body['messages'][0]['content'] = prompt; images = None; continue
-                    if e.code in (429, 500, 502, 503, 504) and attempt < 2: time.sleep(15 * (attempt + 1)); continue
-                    break
-                except Exception as e:
-                    self._err(p, task, t0, str(e)[:200])
-                    if attempt < 1: time.sleep(5); continue
-                    break
+            for mi, model in enumerate(self.candidates(p)):
+                body = {'model': model, 'messages': [{'role': 'user', 'content': content}], 'temperature': temperature, 'response_format': {'type': 'json_object'}}
+                if max_tokens: body['max_tokens'] = max_tokens
+                nextmodel = False
+                for attempt in range(2):
+                    t0 = time.time()
+                    try:
+                        r = self._req(p, '/chat/completions', body, timeout=240)
+                        u = r.get('usage') or {}; rec = self.usage.setdefault(p, {'calls': 0, 'in': 0, 'out': 0, 'errors': 0})
+                        rec['calls'] += 1; rec['in'] += int(u.get('prompt_tokens') or 0); rec['out'] += int(u.get('completion_tokens') or 0)
+                        txt = r['choices'][0]['message'].get('content') or ''
+                        obj = parse_json(txt)
+                        if mi: self.models[p] = model  # funktionierendes Ausweichmodell merken
+                        self.models[p] = model; self._log(task, p, t0, True); return obj, p
+                    except urllib.error.HTTPError as e:
+                        msg = e.read().decode(errors='ignore')[:300]; self._err(p, task, t0, f'{model}: {e.code} {msg}')
+                        if e.code == 400 and 'response_format' in body: body.pop('response_format'); continue
+                        if e.code == 400 and images: body['messages'][0]['content'] = prompt; images = None; continue
+                        if e.code in (401, 403): break
+                        if e.code == 429 and attempt == 0: time.sleep(20); continue
+                        nextmodel = e.code in (404, 429, 500, 502, 503, 504); break
+                    except Exception as e:
+                        self._err(p, task, t0, f'{model}: {str(e)[:200]}'); nextmodel = True; break
+                if not nextmodel: break
         return None, None
     def _log(self, task, p, t0, ok, err=None):
         s = state(); s['agents'].append({'agent': task, 'provider': p, 'model': self.models.get(p), 'ms': int((time.time() - t0) * 1000), 'ok': ok, 'error': err})
@@ -811,16 +831,25 @@ def ping():
     out = {'at': int(time.time()), 'providers': {}}
     for p in PROV:
         if not AI.has(p): out['providers'][p] = {'ok': False, 'error': f"Secret {PROV[p]['env']} fehlt"}; continue
-        t0 = time.time()
-        try:
-            m = AI.model(p)
-            r = AI._req(p, '/chat/completions', {'model': m, 'messages': [{'role': 'user', 'content': 'Antworte nur mit: OK'}], 'max_tokens': 300}, timeout=90)
-            out['providers'][p] = {'ok': True, 'model': m, 'ms': int((time.time() - t0) * 1000), 'reply': (r['choices'][0]['message'].get('content') or '')[:40], 'usage': r.get('usage')}
-        except urllib.error.HTTPError as e:
-            out['providers'][p] = {'ok': False, 'model': AI.models.get(p), 'error': f'{e.code} {e.read().decode(errors="ignore")[:200]}'}
-        except Exception as e:
-            out['providers'][p] = {'ok': False, 'error': str(e)[:200]}
-    js(os.path.join(WORK, 'data', 'ping', JOB + '.json'), out); log(json.dumps(out, ensure_ascii=False))
+        tried = []; t_list = time.time()
+        try: cands = AI.candidates(p)
+        except Exception as e: cands = [AI.model(p)]
+        res = {'ok': False, 'models_ms': int((time.time() - t_list) * 1000), 'candidates': cands}
+        for m in cands:
+            t0 = time.time()
+            try:
+                r = AI._req(p, '/chat/completions', {'model': m, 'messages': [{'role': 'user', 'content': 'Antworte nur mit: OK'}], 'max_tokens': 400}, timeout=120)
+                res.update(ok=True, model=m, ms=int((time.time() - t0) * 1000), reply=(r['choices'][0]['message'].get('content') or '')[:40], usage=r.get('usage'))
+                tried.append({'model': m, 'ok': True, 'ms': res['ms']}); break
+            except urllib.error.HTTPError as e:
+                err = f'{e.code} {e.read().decode(errors="ignore")[:200]}'; tried.append({'model': m, 'ok': False, 'ms': int((time.time() - t0) * 1000), 'error': err})
+                if e.code in (401, 403): res['error'] = 'Schlüssel abgelehnt: ' + err; break
+            except Exception as e:
+                tried.append({'model': m, 'ok': False, 'ms': int((time.time() - t0) * 1000), 'error': str(e)[:200]})
+        res['tried'] = tried
+        if not res['ok'] and 'error' not in res: res['error'] = '; '.join(f"{t['model']}: {t.get('error')}" for t in tried)[:400]
+        out['providers'][p] = res
+    js(os.path.join(WORK, 'data', 'ping', JOB + '.json'), out); log(json.dumps(out, ensure_ascii=False, indent=1))
 
 # ======================================================================== Einstieg
 STEPS = {'import': step_import, 'transcript': step_transcript, 'analyze': step_analyze, 'content': step_content, 'produce': step_produce, 'qa': step_qa}
