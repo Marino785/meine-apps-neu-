@@ -83,9 +83,9 @@ class LLM:
         m = {'gemini': 'gemini-flash-latest', 'xai': 'grok-4.3'}[p]
         try:
             ids = [x['id'].replace('models/', '') for x in self._req(p, '/models', timeout=30).get('data', [])]
-            if p == 'gemini' and m not in ids:
-                c = sorted([i for i in ids if re.match(r'^gemini-[\d.]+-flash(-preview)?$', i)], key=lambda i: -float(re.findall(r'[\d.]+', i)[0]))
-                m = c[0] if c else m
+            if p == 'gemini':  # feste Versionsnummer vor dem Alias (der Alias hing im Test)
+                c = sorted([i for i in ids if re.match(r'^gemini-[\d.]+-flash$', i)], key=lambda i: -float(re.findall(r'[\d.]+', i)[0]))
+                m = c[0] if c else (m if m in ids or not ids else next((i for i in ids if 'flash' in i), m))
             if p == 'xai':
                 c = [i for i in ids if i.startswith('grok-') and not re.search(r'imag|tts|voice|embed|vision', i)]
                 c.sort(key=lambda i: (-float((re.findall(r'(\d+(?:\.\d+)?)', i) or ['0'])[0]), 0 if 'fast' in i else 1))
@@ -101,9 +101,8 @@ class LLM:
             ids = [x['id'].replace('models/', '') for x in self._req(p, '/models', timeout=30).get('data', [])]
         except Exception: ids = []
         if p == 'gemini':
-            pref = ['gemini-flash-latest', 'gemini-flash-lite-latest']
-            nums = sorted([i for i in ids if re.match(r'^gemini-[\d.]+-flash(-lite)?$', i)], key=lambda i: (-float(re.findall(r'[\d.]+', i)[0]), 'lite' in i))
-            for m in pref + nums:
+            nums = sorted([i for i in ids if re.match(r'^gemini-[\d.]+-flash$', i)], key=lambda i: -float(re.findall(r'[\d.]+', i)[0]))
+            for m in nums[:2] + ['gemini-flash-lite-latest', 'gemini-flash-latest']:
                 if (m in ids or not ids and m in pref) and m not in out: out.append(m)
         else:
             for m in [i for i in ids if i.startswith('grok-') and not re.search(r'imag|tts|voice|embed|vision', i)]:
