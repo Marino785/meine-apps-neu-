@@ -1,0 +1,15 @@
+{
+ "kind": "twitch_vod",
+ "url": "https://www.twitch.tv/videos/2932194763",
+ "title": "[DROPS] 🦩🌴 100+ STUNDEN GTA 6 STREAM 🦩🌴 GEILSTES SPIEL ALLER ZEITEN 🦩🌴 1. MAL LIVE AUS HALLE 🦩🌴 PS5 VERLOSUNG  !socials !esn !pmm",
+ "channel": "zarbex",
+ "duration": 1067.0,
+ "thumb": "https://static-cdn.jtvnw.net/cf_vods/d2vi6trrdongqn/8bf540c34a74f204ef89_zarbex_321143298014_1794996713//thumb/thumb0-0x0.jpg",
+ "extractor": "TwitchVod",
+ "range": [
+  0.0,
+  1067.0
+ ],
+ "full": true,
+ "offset": 0.0
+}

@@ -1,0 +1,79 @@
+{
+ "v": 2,
+ "job": "mx5eb06wsn1u",
+ "mode": "analyze",
+ "created": 1796172089,
+ "error": "Unerwarteter Fehler im Rechner – Details im Protokoll.",
+ "source": {
+  "kind": "twitch_vod",
+  "url": "https://www.twitch.tv/videos/2932194763",
+  "title": "[DROPS] 🦩🌴 100+ STUNDEN GTA 6 STREAM 🦩🌴 GEILSTES SPIEL ALLER ZEITEN 🦩🌴 1. MAL LIVE AUS HALLE 🦩🌴 PS5 VERLOSUNG  !socials !esn !pmm",
+  "channel": "zarbex",
+  "duration": 1067.0,
+  "lang": "de",
+  "range": [
+   0.0,
+   1067.0
+  ],
+  "thumb": "https://static-cdn.jtvnw.net/cf_vods/d2vi6trrdongqn/8bf540c34a74f204ef89_zarbex_321143298014_1794996713//thumb/thumb0-0x0.jpg"
+ },
+ "opts": {
+  "clips": 8,
+  "candidates": 15,
+  "min": 20,
+  "max": 60,
+  "formats": [
+   "916"
+  ],
+  "layout": "auto",
+  "lang": "auto",
+  "captions": true,
+  "color": "FF2A2A",
+  "keycolor": "FFD400",
+  "capsize": 82,
+  "hookText": true,
+  "jumpcuts": true,
+  "zoom": true,
+  "model": "small",
+  "from": null,
+  "to": null,
+  "qa": true,
+  "second": true,
+  "maxRevisions": 1,
+  "budget": {
+   "calls": 40,
+   "tokens": 1500000
+  },
+  "models": {
+   "gemini": "auto",
+   "xai": "auto"
+  }
+ },
+ "usage": {},
+ "agents": [],
+ "events": [
+  {
+   "t": 1796171833,
+   "kind": "import",
+   "msg": "Quelle erkannt: twitch_vod"
+  },
+  {
+   "t": 1796171919,
+   "kind": "import",
+   "msg": "Importiert: [DROPS] 🦩🌴 100+ STUNDEN GTA 6 STREAM 🦩🌴 GEILSTES SPIEL ALLER ZEITEN 🦩🌴 1. MAL LIVE AUS HALLE 🦩🌴 PS5 VERLOSUNG  !socials !esn !pmm (17:47), Abschnitt 0:00–17:47"
+  },
+  {
+   "t": 1796171954,
+   "kind": "transcript",
+   "msg": "324 Wörter, Sprache de"
+  },
+  {
+   "t": 1796172085,
+   "kind": "analysis",
+   "msg": "Signale: 1067s Ton, 16 Szenenwechsel, KI verfügbar: gemini"
+  }
+ ],
+ "models": {},
+ "candidates": [],
+ "clips": []
+}
