@@ -1,7 +1,7 @@
-/* Offline-Cache für RETRO REVIVAL AI – Version 2026-12-02-3
+/* Offline-Cache für RETRO REVIVAL AI – Version 2026-12-02-4
    - App-Shell + Plattform: beim Installieren vorgeladen, danach "erst Netz, sonst Cache" (Updates kommen an).
    - Laufzeiten (vendor/): "erst Cache, sonst Netz" – einmal geladen, dann offline. Eigener, versionierter Cache. */
-const V = 'retro-2026-12-02-3', RT = 'retro-rt-v1';
+const V = 'retro-2026-12-02-4', RT = 'retro-rt-v1';
 const SHELL = ['./', './index.html', './player.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
   './platform/vault.js', './platform/controls.js', './platform/vm.js', './platform/views.js', './platform/player.js', './platform/platform.css'];
 const CDN = [];
@@ -11,7 +11,7 @@ self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipW
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return; const u = new URL(r.url);
   if (u.origin === location.origin) {
-    if (u.pathname.indexOf('/vendor/') >= 0) {
+    if (u.pathname.indexOf('/vendor/') >= 0 || u.pathname.indexOf('/free/') >= 0) {
       e.respondWith(caches.match(r, { ignoreSearch: true }).then(m => m || fetch(r).then(res => { if (res.ok && res.status === 200) { const c = res.clone(); caches.open(RT).then(x => x.put(r, c)); } return res; })));
       return;
     }

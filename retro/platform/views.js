@@ -4,7 +4,7 @@
   'use strict';
   var App = global.App, RRP = global.RRP, esc = App.esc;
   var S = RRP.state, ST = RRP.STATUS;
-  var VERSION = '2026-12-02-3';
+  var VERSION = '2026-12-02-4';
   RRP.APP_VERSION = VERSION;
 
   /* ---------- Funktionsstatus (ehrlich, nach Tests gepflegt) ---------- */
@@ -18,6 +18,7 @@
     ['MechWarrior-3-Kompatibilitätstest (Bericht)', 1, 1, 1, 0, 1, 0],
     ['DOS-Laufzeit (js-dos 8.5.4 / DOSBox WASM)', 1, 1, 1, 0, 1, 0],
     ['DOS-Spielstände (Dateisystem-Änderungen)', 1, 1, 1, 0, 0, 0],
+    ['Freie PC-Spiele sofort spielbar (Freedoom 1 + 2, PrBoom)', 1, 1, 1, 0, 1, 0],
     ['Konsolen (EmulatorJS 4.2.3: NES, SNES, GB/GBC, GBA, Mega Drive, Master System, Game Gear)', 1, 1, 1, 0, 1, 0],
     ['Konsolen-Save-States im Tresor', 1, 1, 1, 0, 0, 0],
     ['Touch-Overlay → Tasteneingabe ins DOS-Spiel', 1, 1, 1, 0, 1, 0],
@@ -78,6 +79,14 @@
   function download(name, blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
   RRP.download = download;
 
+function freeHTML() {
+    var fr = S.games.filter(function (g) { return g.builtin; });
+    if (!fr.length) return '';
+    return '<div class="card mb" style="border-color:rgba(61,220,132,.45)"><div class="row mb"><h3>⚡ Sofort spielbar – PC-Spiele ohne CD</h3><span class="sp"></span><span class="chip ok">frei & legal</span></div>' +
+      '<p class="sm mut">Komplette PC-Spiele mit freien Inhalten, fest in der App. Beim ersten Start wird das Spiel geladen (ca. 10 MB), danach läuft es auch offline. Steuerung: Touch-Stick links, Tasten rechts – oder ein Bluetooth-Controller.</p>' +
+      '<div class="gcards">' + fr.map(gameCard).join('') + '</div></div>';
+  }
+  RRP.freeHTML = freeHTML;
   /* ======================= Dashboard (Plattform-Teil vor dem bestehenden Dashboard) ======================= */
   var oldDash = App.views.dashboard;
   App.views.dashboard = function () {
@@ -90,6 +99,7 @@
     h += '<div class="grid g4 mb">' + [['Spiele', g.length, 'games'], ['Lokal spielbar (A)', cnt('A'), 'games'], ['Noch zu testen (C/E)', cnt('C') + cnt('E'), 'compat'], ['Nicht unterstützt (D)', cnt('D'), 'compat']].map(function (s) {
       return '<div class="card li click" data-act="go" data-v="' + s[2] + '"><div><div class="stat">' + s[1] + '</div><div class="mut sm">' + s[0] + '</div></div></div>';
     }).join('') + '</div>';
+    h += freeHTML();
     h += '<div class="card mb"><div class="row mb"><h3>Weiterspielen</h3><span class="sp"></span><span class="mut xs" id="dashStore"></span></div>' + (recent.length ? '<div class="gcards">' + recent.map(gameCard).join('') + '</div>' : '<div class="empty">Noch nichts gespielt. <a href="#import">Erstes Spiel importieren</a></div>') + '</div>';
     return h + '<h2 style="margin:22px 0 10px">Spieleentwicklung</h2>' + oldDash();
   };
@@ -324,7 +334,8 @@
   App.views.pc = function () {
     var h = hdr('PC Gaming', 'Windows- und DOS-PC-Spiele: was auf dem iPad lokal wirklich geht');
     if (!S.ready || S.error) return h + notReady();
-    var list = gamesOf(['pc', 'dos']);
+    var list = gamesOf(['pc', 'dos']).filter(function (g) { return !g.builtin; });
+    h += freeHTML();
     h += '<div class="card mb" style="border-color:rgba(249,200,14,.35)"><b>Ehrlicher Stand:</b> DOS-Spiele laufen lokal über DOSBox (WebAssembly). Für Windows-Spiele gibt es auf iPadOS-Safari derzeit <b>keine</b> integrierte Laufzeit – sie werden importiert, analysiert und als <b>D</b> markiert, bis eine getestete Laufzeit existiert. Kein Streaming, kein Remote-PC.</div>';
     h += list.length ? '<div class="gcards mb">' + list.map(gameCard).join('') + '</div>' : '<div class="empty mb">Noch keine PC-Spiele importiert.</div>';
     var vms = RRP.VM.list();
@@ -380,6 +391,7 @@
       files: ['vendor/emulatorjs/data/loader.js', 'vendor/emulatorjs/data/emulator.css', 'vendor/emulatorjs/data/version.json', 'vendor/emulatorjs/data/localization/de-GER.json'].concat(['emulator', 'nipplejs', 'shaders', 'storage', 'gamepad', 'GameManager', 'socket.io.min', 'compression'].map(function (n) { return 'vendor/emulatorjs/data/src/' + n + '.js'; }), ['extractzip.js', 'extract7z.js', 'libunrar.js', 'libunrar.wasm'].map(function (n) { return 'vendor/emulatorjs/data/compression/' + n; })) },
     { id: 'v86', name: 'Windows-9x-PC – v86 0.5.494 (x86 in WebAssembly) + SeaBIOS', license: 'BSD-2 (v86) · LGPL-3 (SeaBIOS/VGABIOS)', src: 'https://github.com/copy/v86', status: 'Experimentell · Boot/Eingabe/Sichern automatisch getestet · Windows 98 ungetestet', ok: true,
       files: ['vendor/v86/libv86.js', 'vendor/v86/v86.wasm', 'vendor/v86/seabios.bin', 'vendor/v86/vgabios.bin'] },
+    { id: 'core-prboom', name: 'PC-Spiele-Engine – PrBoom (Doom-Engine) für Freedoom', license: 'GPL-2.0', status: 'Implementiert · automatisch getestet (≈ 60 FPS)', ok: true, files: ['vendor/emulatorjs/data/cores/prboom-wasm.data', 'vendor/emulatorjs/data/cores/prboom-legacy-wasm.data', 'vendor/emulatorjs/data/cores/reports/prboom.json'] },
     { id: 'core-fceumm', name: 'Core NES – FCEUmm', license: 'GPL-2.0', status: 'Implementiert · automatisch getestet', ok: true, files: ['vendor/emulatorjs/data/cores/fceumm-wasm.data', 'vendor/emulatorjs/data/cores/fceumm-legacy-wasm.data', 'vendor/emulatorjs/data/cores/reports/fceumm.json'] },
     { id: 'core-snes9x', name: 'Core SNES – Snes9x', license: 'Snes9x-Lizenz (nicht kommerziell)', status: 'Implementiert · nicht einzeln getestet', ok: true, files: ['vendor/emulatorjs/data/cores/snes9x-wasm.data', 'vendor/emulatorjs/data/cores/snes9x-legacy-wasm.data', 'vendor/emulatorjs/data/cores/reports/snes9x.json'] },
     { id: 'core-gambatte', name: 'Core Game Boy / Color – Gambatte', license: 'GPL-2.0', status: 'Implementiert · nicht einzeln getestet', ok: true, files: ['vendor/emulatorjs/data/cores/gambatte-wasm.data', 'vendor/emulatorjs/data/cores/gambatte-legacy-wasm.data', 'vendor/emulatorjs/data/cores/reports/gambatte.json'] },

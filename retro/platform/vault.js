@@ -165,6 +165,7 @@
       RRP.state.games = r[0] || []; r[1].forEach(function (x) { RRP.state.reports[x.gameId] = x; });
       RRP.state.saves = r[2] || []; RRP.state.profiles = r[3] || []; RRP.state.log = (r[4] || []).sort(function (a, b) { return b.t - a.t; }).slice(0, 500);
       RRP.Controls && RRP.Controls.ensureDefaults && await RRP.Controls.ensureDefaults();
+      await RRP.ensureFree();
       // Unvollständige Importe (z. B. App während Import geschlossen) erkennen
       RRP.state.games.forEach(function (g) { if (g.install === 'Import läuft') { g.install = 'Import unvollständig'; idb.put('games', g); } });
       RRP.state.ready = true;
@@ -199,6 +200,7 @@
     await idb.put('files', rec); return rec;
   };
   RRP.deleteGame = async function (gid) {
+    if (/^free_/.test(gid)) { try { var rm = JSON.parse(localStorage.getItem('rra:freeRemoved') || '[]'); rm.push(gid); localStorage.setItem('rra:freeRemoved', JSON.stringify(rm)); } catch (e) { } }
     var files = await RRP.files(gid);
     for (var i = 0; i < files.length; i++) { if (files[i].storage === 'idb') await idb.del('blobs', files[i].id); await idb.del('files', files[i].id); }
     await opfs.removeDir(['games', gid]);
@@ -224,6 +226,24 @@
     }
     var g = RRP.game(gid); if (g) { g.integrity = { at: Date.now(), ok: out.every(function (r) { return /^OK/.test(r.status); }), files: out }; await RRP.saveGame(g); }
     return out;
+  };
+
+
+  /* ================= Freie PC-Spiele (fest eingebaut, ohne CD) ================= */
+  RRP.FREE = [
+    { id: 'free_freedoom1', title: 'Freedoom: Phase 1', url: 'free/freedoom/freedoom1.zip', core: 'prboom', size: 10247713, year: '2024 (v0.13)', developer: 'Freedoom-Projekt', publisher: 'frei (BSD-Lizenz)', genre: 'Ego-Shooter',
+      notes: 'Komplettes Ego-Shooter-Spiel auf der Doom-Engine (PC, 1993) mit freien Inhalten. 4 Episoden. Engine: PrBoom (GPL). Inhalte: Freedoom (BSD-Lizenz).' },
+    { id: 'free_freedoom2', title: 'Freedoom: Phase 2', url: 'free/freedoom/freedoom2.zip', core: 'prboom', size: 10867268, year: '2024 (v0.13)', developer: 'Freedoom-Projekt', publisher: 'frei (BSD-Lizenz)', genre: 'Ego-Shooter',
+      notes: 'Zweiter Teil: 32 Level, Doom-II-kompatibel, mit doppelläufiger Schrotflinte. Engine: PrBoom (GPL). Inhalte: Freedoom (BSD-Lizenz).' }
+  ];
+  RRP.ensureFree = async function () {
+    var removed = []; try { removed = JSON.parse(localStorage.getItem('rra:freeRemoved') || '[]'); } catch (e) { }
+    for (var i = 0; i < RRP.FREE.length; i++) {
+      var f = RRP.FREE[i]; if (RRP.game(f.id) || removed.indexOf(f.id) >= 0) continue;
+      var g = { id: f.id, kind: 'pc', builtin: { url: f.url, core: f.core }, title: f.title, platform: 'PC (Doom-Engine, freie Version)', created: Date.now(), imported: Date.now(), updated: Date.now(), size: f.size, format: 'WAD (ZIP)',
+        install: 'Fest eingebaut – keine CD nötig', compat: 'E', runtime: 'emulatorjs:' + f.core, fav: false, notes: f.notes, year: f.year, developer: f.developer, publisher: f.publisher, genre: f.genre, cover: null, lastPlayed: null, playCount: 0, metaSource: 'mitgeliefert' };
+      await RRP.saveGame(g);
+    }
   };
 
   /* ================= ZIP lesen & schreiben ================= */
@@ -408,7 +428,7 @@
   function S0(g) { return RRP.state.reports[g.id] || null; }
   Agent.run = async function (gid, opts) {
     opts = opts || {}; var L = opts.log || function () { };
-    var g0 = RRP.game(gid); if (g0 && g0.kind === 'vm') return S0(g0);
+    var g0 = RRP.game(gid); if (g0 && (g0.kind === 'vm' || g0.builtin)) return S0(g0);
     var g = g0, files = await RRP.files(gid), originals = files.filter(function (f) { return f.role === 'original'; });
     var R = { id: 'r_' + gid, gameId: gid, at: Date.now(), steps: [], evidence: [], tree: [], exes: [], questions: [], profile: null };
     var S = function (n, title, result, level) { R.steps.push({ n: n, title: title, result: result, level: level || 'analysiert' }); };

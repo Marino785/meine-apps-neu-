@@ -47,14 +47,22 @@
 
   /* ---------------- Konsolen: EmulatorJS ---------------- */
   async function startConsole() {
-    var files = await RRP.files(G.id), orig = files.filter(function (f) { return f.role === 'original'; }).sort(function (a, b) { return b.size - a.size; });
-    var romRec = orig.filter(function (f) { return RRP.CONSOLE[RRP.ext(f.name)]; })[0] || orig[0];
-    var rom = await RRP.readFile(romRec);
-    var sys = (R && R.console && R.console.sys) || (RRP.CONSOLE[RRP.ext(rom.name)] || {}).sys;
-    if (!sys) return fail('Konsole nicht erkannt', rom.name);
-    $('rt').textContent = 'EmulatorJS · ' + ((R && R.console && R.console.core) || '');
+    var rom, sys;
+    if (G.builtin) {
+      sys = G.builtin.core; msg('Lade ' + G.title + ' …', 'Beim ersten Mal ca. 10 MB, danach offline aus dem Speicher', 0.3);
+      try { var res = await fetch(G.builtin.url); if (!res.ok) throw new Error('HTTP ' + res.status); rom = new File([await res.blob()], G.builtin.url.split('/').pop()); }
+      catch (e) { return fail('Spiel konnte nicht geladen werden', 'Beim ersten Start wird Internet gebraucht. (' + e.message + ')'); }
+    }
+    else {
+      var files = await RRP.files(G.id), orig = files.filter(function (f) { return f.role === 'original'; }).sort(function (a, b) { return b.size - a.size; });
+      var romRec = orig.filter(function (f) { return RRP.CONSOLE[RRP.ext(f.name)]; })[0] || orig[0];
+      rom = await RRP.readFile(romRec);
+      sys = (R && R.console && R.console.sys) || (RRP.CONSOLE[RRP.ext(rom.name)] || {}).sys;
+    }
+    if (!sys) return fail('Konsole nicht erkannt', rom && rom.name);
+    $('rt').textContent = G.builtin ? 'PrBoom (Doom-Engine) · lokal' : 'EmulatorJS · ' + ((R && R.console && R.console.core) || '');
     window.EJS_player = '#game'; window.EJS_core = sys; window.EJS_pathtodata = 'vendor/emulatorjs/data/';
-    window.EJS_gameUrl = new File([rom], RRP.safeName(rom.name)); window.EJS_gameName = G.title; window.EJS_gameID = G.id;
+    window.EJS_gameUrl = G.builtin ? rom : new File([rom], RRP.safeName(rom.name)); window.EJS_gameName = G.title; window.EJS_gameID = G.id;
     window.EJS_language = 'de-GER'; window.EJS_color = '#2de2e6';
     var touchDev = navigator.maxTouchPoints > 0; T.touchDev = touchDev;
     // Touch-Geräte (iPad): Start per Fingertipp – entsperrt den Ton (iOS) und aktiviert das virtuelle Gamepad
