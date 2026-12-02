@@ -1,0 +1,13 @@
+{
+ "at": 1796170386,
+ "providers": {
+  "gemini": {
+   "ok": false,
+   "error": "The read operation timed out"
+  },
+  "xai": {
+   "ok": false,
+   "error": "Secret XAI_API_KEY fehlt"
+  }
+ }
+}
