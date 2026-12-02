@@ -10,12 +10,10 @@ on:
       url: { description: 'Video-Link oder upload:<pfad>', required: false, default: '' }
       opts: { description: 'Einstellungen (JSON)', required: false, default: '{}' }
       edl: { description: 'Studio-Anfrage (JSON)', required: false, default: '{}' }
-  push:
-    paths: ['worker/.ping']
 permissions:
   contents: write
 concurrency:
-  group: ultra-${{ inputs.job || github.run_id }}-${{ inputs.req || 'a' }}
+  group: ultra-${{ inputs.job }}-${{ inputs.req || 'a' }}
   cancel-in-progress: false
 jobs:
   run:
@@ -23,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     env:
-      MODE: ${{ inputs.mode || 'ping' }}
-      JOB: ${{ inputs.job || format('ping-push{0}', github.run_number) }}
+      MODE: ${{ inputs.mode }}
+      JOB: ${{ inputs.job }}
       REQ: ${{ inputs.req }}
       URL: ${{ inputs.url }}
       OPTS: ${{ inputs.opts || '{}' }}
