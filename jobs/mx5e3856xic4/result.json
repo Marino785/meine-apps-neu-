@@ -1,0 +1,61 @@
+{
+ "v": 2,
+ "job": "mx5e3856xic4",
+ "mode": "analyze",
+ "created": 1796171460,
+ "error": "Mehr als 5,5 Stunden passen nicht in einen Rechner-Lauf. Bitte Zeitraum (ab/bis Minute) setzen.",
+ "source": {
+  "kind": null,
+  "url": null,
+  "title": null,
+  "channel": null,
+  "duration": null,
+  "lang": null,
+  "range": null,
+  "thumb": null
+ },
+ "opts": {
+  "clips": 8,
+  "candidates": 15,
+  "min": 20,
+  "max": 60,
+  "formats": [
+   "916"
+  ],
+  "layout": "auto",
+  "lang": "auto",
+  "captions": true,
+  "color": "FF2A2A",
+  "keycolor": "FFD400",
+  "capsize": 82,
+  "hookText": true,
+  "jumpcuts": true,
+  "zoom": true,
+  "model": "small",
+  "from": null,
+  "to": null,
+  "qa": true,
+  "second": true,
+  "maxRevisions": 1,
+  "budget": {
+   "calls": 40,
+   "tokens": 1500000
+  },
+  "models": {
+   "gemini": "auto",
+   "xai": "auto"
+  }
+ },
+ "usage": {},
+ "agents": [],
+ "events": [
+  {
+   "t": 1796171459,
+   "kind": "import",
+   "msg": "Quelle erkannt: twitch_vod"
+  }
+ ],
+ "models": {},
+ "candidates": [],
+ "clips": []
+}
